@@ -1,0 +1,51 @@
+{
+  "ts": "2026-08-13T15:24:52",
+  "key": "2f4077acb7385fd2985175f830335490",
+  "model": "openai:gpt-5",
+  "source_fingerprint": {
+    "version": 1,
+    "group": "scene_repair",
+    "hash": "efe468164e36e6b6e1a6b7e332d1c366",
+    "files": [
+      {
+        "path": "forage/artifacts.py",
+        "sha256": "cd92df075d374e276f0429975079910b49a324ca12414f3e701ecc294d5bb46b",
+        "missing": false
+      },
+      {
+        "path": "forage/chapter_split.py",
+        "sha256": "5b5f72795535bed8b5c22cb53a8e0c5f04612976a761b2093ab86abb092eeb11",
+        "missing": false
+      },
+      {
+        "path": "forage/epub_reader.py",
+        "sha256": "d620e0a0bfc305633f79d79d1893b28d67771866a27503bee51e71b20736916e",
+        "missing": false
+      },
+      {
+        "path": "forage/llm.py",
+        "sha256": "a725c6ef45a63a59ce7da1ca9a92bd1487feae62b5c1ddebf19e80dc665d7fa9",
+        "missing": false
+      },
+      {
+        "path": "forage/prompts.py",
+        "sha256": "795198ca2ccbe0f676a9dceaf868a560b7aa9be2e13434518cf19c4efef8493a",
+        "missing": false
+      },
+      {
+        "path": "forage/source_fingerprint.py",
+        "sha256": "95330425d5f6618a1f820d37c9e3c14b8b4cb4c6dcf1485cf99ccd41cfe0ed25",
+        "missing": false
+      }
+    ]
+  },
+  "response": {
+    "text": "{\n  \"scenes\": [\n    {\n      \"scene_id\": 5,\n      \"location\": \"Nick\u2019s bungalow study, view of the bay\",\n      \"time\": \"early summer afternoon\",\n      \"present\": [\n        \"Nick Carraway\",\n        \"Finnish Housekeeper\"\n      ],\n      \"goal\": \"Set Nick\u2019s summer intent and the Eggs\u2019 geography; foreshadow Gatsby\",\n      \"staging_notes\": \"Dozen red-and-gold financial volumes like new money; two Eggs across a courtesy bay; Gatsby\u2019s vast lawn beyond Nick\u2019s fence\",\n      \"captions\": [\n        {\n          \"purpose\": \"voice\",\n          \"text\": \"Life was beginning over again with the summer.\"\n        },\n        {\n          \"purpose\": \"voice\",\n          \"text\": \"Across the courtesy bay the white palaces of fashionable East Egg glittered.\"\n        }\n      ],\n      \"exchange\": [\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"I bought books on banking and securities. I\u2019ll read them all.\",\n          \"purpose\": \"promise\",\n          \"grounding\": \"dramatized\",\n          \"source_note\": \"\u201cI bought a dozen volumes on banking and credit and investment securities\u2026\u201d\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"This is West Egg\u2014the less fashionable one.\",\n          \"purpose\": \"revelation\",\n          \"grounding\": \"dramatized\",\n          \"source_note\": \"\u201cI lived at West Egg, the\u2014well, the less fashionable of the two\u2026\u201d\"\n        },\n        {\n          \"speaker\": \"Finnish Housekeeper\",\n          \"kind\": \"speech\",\n          \"text\": \"Curtains open or closed? Salt air comes in.\",\n          \"purpose\": \"offer\",\n          \"grounding\": \"invented\",\n          \"source_note\": \"\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"My neighbor\u2019s place is colossal. A gentleman named Gatsby lives there.\",\n          \"purpose\": \"revelation\",\n          \"grounding\": \"dramatized\",\n          \"source_note\": \"\u201cIt was Gatsby\u2019s mansion\u2026 inhabited by a gentleman of that name.\u201d\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"I\u2019m dining in East Egg. Daisy\u2019s my cousin. Tom I knew at Yale.\",\n          \"purpose\": \"revelation\",\n          \"grounding\": \"converted\",\n          \"source_note\": \"\u201cDaisy was my second cousin\u2026 and I\u2019d known Tom in college.\u201d\"\n        }\n      ]\n    },\n    {\n      \"scene_id\": 6,\n      \"location\": \"Buchanan front porch, East Egg\",\n      \"time\": \"windy evening\",\n      \"present\": [\n        \"Nick Carraway\",\n        \"Tom Buchanan\"\n      ],\n      \"goal\": \"Introduce Tom\u2019s dominance and the grandeur of the house\",\n      \"staging_notes\": \"Cheerful red-and-white Georgian Colonial; running lawn over sundials and burning gardens; Tom in riding clothes, legs apart\",\n      \"captions\": [\n        {\n          \"purpose\": \"transition\",\n          \"text\": \"East Egg, a windy evening. The summer\u2019s history begins.\"\n        }\n      ],\n      \"exchange\": [\n        {\n          \"speaker\": \"Tom Buchanan\",\n          \"kind\": \"speech\",\n          \"text\": \"I\u2019ve got a nice place here.\",\n          \"purpose\": \"revelation\",\n          \"grounding\": \"quote\",\n          \"source_note\": \"\u201cI\u2019ve got a nice place here,\u201d\"\n        },\n        {\n          \"speaker\": \"Tom Buchanan\",\n          \"kind\": \"speech\",\n          \"text\": \"It belonged to Demaine, the oil man.\",\n          \"purpose\": \"revelation\",\n          \"grounding\": \"quote\",\n          \"source_note\": \"\u201cIt belonged to Demaine, the oil man.\u201d\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"You look well, Tom. The riding suits still fit.\",\n          \"purpose\": \"observation\",\n          \"grounding\": \"invented\",\n          \"source_note\": \"\"\n        },\n        {\n          \"speaker\": \"Tom Buchanan\",\n          \"kind\": \"speech\",\n          \"text\": \"We\u2019ll go inside.\",\n          \"purpose\": \"demand\",\n          \"grounding\": \"quote\",\n          \"source_note\": \"\u201cWe\u2019ll go inside.\u201d\"\n        }\n      ]\n    },\n    {\n      \"scene_id\": 13,\n      \"location\": \"Nick\u2019s yard, West Egg shoreline\",\n      \"time\": \"late night\",\n      \"present\": [\n        \"Nick Carraway\",\n        \"Jay Gatsby\"\n      ],\n      \"goal\": \"Reveal Gatsby\u2019s yearning and the green light across the bay\",\n      \"staging_notes\": \"Headlamps on dark drive; frogs\u2019 chorus; a cat\u2019s silhouette; Gatsby a distant figure; he stretches his arms toward the black water; single green light far away\",\n      \"captions\": [\n        {\n          \"purpose\": \"voice\",\n          \"text\": \"I could distinguish nothing but a single green light, far across the water.\"\n        }\n      ],\n      \"exchange\": [\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"My neighbor\u2026 Is that him?\",\n          \"purpose\": \"question\",\n          \"grounding\": \"dramatized\",\n          \"source_note\": \"\u201cSomething\u2026 suggested that it was Mr. Gatsby himself.\u201d\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"Mr. Gatsby\u2014\",\n          \"purpose\": \"offer\",\n          \"grounding\": \"converted\",\n          \"source_note\": \"\u201cI decided to call to him\u2026\u201d\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"No. Let him be.\",\n          \"purpose\": \"decision\",\n          \"grounding\": \"dramatized\",\n          \"source_note\": \"\u201cI decided to call to him\u2026 But I didn\u2019t call to him\u2026\u201d\"\n        }\n      ]\n    }\n  ]\n}",
+    "input_tokens": 15590,
+    "output_tokens": 5314,
+    "cache_read_tokens": null,
+    "cache_write_tokens": null,
+    "duration_s": 43.14012789726257,
+    "stop_reason": "stop"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "page_number": 11,
+  "panel_number": 2,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "just left of Daisy's cheek, beside her hair",
+      "lands_on": "near_head",
+      "person_at_tip": "Daisy Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.86,
+      "evidence": "A white tail from the left balloon points rightward and ends beside the seated blonde woman's face, clearly indicating Daisy at center."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "just above the seated woman's raised right hand",
+      "lands_on": "hand",
+      "person_at_tip": "Daisy Buchanan",
+      "matches_intended_speaker": false,
+      "attribution_reads_correctly": false,
+      "confidence": 0.66,
+      "evidence": "The balloon over Daisy's lap has a white tail whose tip ends by her raised hand; although a dark spike extends toward the standing man (Tom), the visible white tip lands on Daisy, misleading attribution."
+    }
+  ]
+}

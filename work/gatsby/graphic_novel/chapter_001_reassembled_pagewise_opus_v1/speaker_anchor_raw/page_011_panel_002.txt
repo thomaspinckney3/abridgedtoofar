@@ -1,0 +1,37 @@
+{
+  "page_number": 11,
+  "anchors": [
+    {
+      "panel_number": 2,
+      "text_index": 1,
+      "kind": "speech",
+      "speaker": "Daisy Buchanan",
+      "text": "From Louisville. Our beautiful white—",
+      "visible": true,
+      "confidence": 0.88,
+      "mouth_point": {"x": 559, "y": 868},
+      "mouth_point_ratio": {"x": 0.485, "y": 0.565},
+      "tail_target_point": {"x": 524, "y": 899},
+      "tail_target_point_ratio": {"x": 0.455, "y": 0.585},
+      "face_box": {"x1": 507, "y1": 799, "x2": 611, "y2": 922},
+      "evidence": "Blonde woman seated at center-left on couch; head turned slightly right, lips visible.",
+      "reason": "Speaker_region left matches the seated woman. Mouth located at center of lips; tail target offset down-left toward bottom-left balloon zone; face box bounds visible head."
+    },
+    {
+      "panel_number": 2,
+      "text_index": 2,
+      "kind": "speech",
+      "speaker": "Tom Buchanan",
+      "text": "Did you give Nick a little heart to heart talk on the veranda?",
+      "visible": true,
+      "confidence": 0.9,
+      "mouth_point": {"x": 910, "y": 699},
+      "mouth_point_ratio": {"x": 0.79, "y": 0.455},
+      "tail_target_point": {"x": 945, "y": 737},
+      "tail_target_point_ratio": {"x": 0.82, "y": 0.48},
+      "face_box": {"x1": 852, "y1": 584, "x2": 968, "y2": 768},
+      "evidence": "Man standing on right in brown suit; head turned left, mouth visible in profile.",
+      "reason": "Speaker_region right matches standing man. Mouth placed on lower face; tail target offset down-right toward bottom-right balloon zone; face box encloses visible head."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "page_number": 11,
+  "panel_number": 3,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "beside Daisy’s waist on the left figure in the doorway",
+      "lands_on": "torso",
+      "person_at_tip": "Daisy Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": false,
+      "confidence": 0.7,
+      "evidence": "The long tail from the upper balloon angles to the woman standing left in the doorway but ends by her midsection, not near her head."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "on Tom’s lower torso/hip area of the right figure in the doorway",
+      "lands_on": "torso",
+      "person_at_tip": "Tom Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": false,
+      "confidence": 0.69,
+      "evidence": "The lower balloon’s short tail points to the man on the right but lands at his waist area, rather far from his head, making the attribution less immediate."
+    }
+  ]
+}

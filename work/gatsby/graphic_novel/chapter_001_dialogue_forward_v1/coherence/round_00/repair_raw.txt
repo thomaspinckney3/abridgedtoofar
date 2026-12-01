@@ -1,0 +1,161 @@
+{
+  "scenes": [
+    {
+      "scene_id": 5,
+      "location": "Nick’s bungalow study, view of the bay",
+      "time": "early summer afternoon",
+      "present": [
+        "Nick Carraway",
+        "Finnish Housekeeper"
+      ],
+      "goal": "Set Nick’s summer intent and the Eggs’ geography; foreshadow Gatsby",
+      "staging_notes": "Dozen red-and-gold financial volumes like new money; two Eggs across a courtesy bay; Gatsby’s vast lawn beyond Nick’s fence",
+      "captions": [
+        {
+          "purpose": "voice",
+          "text": "Life was beginning over again with the summer."
+        },
+        {
+          "purpose": "voice",
+          "text": "Across the courtesy bay the white palaces of fashionable East Egg glittered."
+        }
+      ],
+      "exchange": [
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "I bought books on banking and securities. I’ll read them all.",
+          "purpose": "promise",
+          "grounding": "dramatized",
+          "source_note": "“I bought a dozen volumes on banking and credit and investment securities…”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "This is West Egg—the less fashionable one.",
+          "purpose": "revelation",
+          "grounding": "dramatized",
+          "source_note": "“I lived at West Egg, the—well, the less fashionable of the two…”"
+        },
+        {
+          "speaker": "Finnish Housekeeper",
+          "kind": "speech",
+          "text": "Curtains open or closed? Salt air comes in.",
+          "purpose": "offer",
+          "grounding": "invented",
+          "source_note": ""
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "My neighbor’s place is colossal. A gentleman named Gatsby lives there.",
+          "purpose": "revelation",
+          "grounding": "dramatized",
+          "source_note": "“It was Gatsby’s mansion… inhabited by a gentleman of that name.”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "I’m dining in East Egg. Daisy’s my cousin. Tom I knew at Yale.",
+          "purpose": "revelation",
+          "grounding": "converted",
+          "source_note": "“Daisy was my second cousin… and I’d known Tom in college.”"
+        }
+      ]
+    },
+    {
+      "scene_id": 6,
+      "location": "Buchanan front porch, East Egg",
+      "time": "windy evening",
+      "present": [
+        "Nick Carraway",
+        "Tom Buchanan"
+      ],
+      "goal": "Introduce Tom’s dominance and the grandeur of the house",
+      "staging_notes": "Cheerful red-and-white Georgian Colonial; running lawn over sundials and burning gardens; Tom in riding clothes, legs apart",
+      "captions": [
+        {
+          "purpose": "transition",
+          "text": "East Egg, a windy evening. The summer’s history begins."
+        }
+      ],
+      "exchange": [
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "I’ve got a nice place here.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“I’ve got a nice place here,”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "It belonged to Demaine, the oil man.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“It belonged to Demaine, the oil man.”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "You look well, Tom. The riding suits still fit.",
+          "purpose": "observation",
+          "grounding": "invented",
+          "source_note": ""
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "We’ll go inside.",
+          "purpose": "demand",
+          "grounding": "quote",
+          "source_note": "“We’ll go inside.”"
+        }
+      ]
+    },
+    {
+      "scene_id": 13,
+      "location": "Nick’s yard, West Egg shoreline",
+      "time": "late night",
+      "present": [
+        "Nick Carraway",
+        "Jay Gatsby"
+      ],
+      "goal": "Reveal Gatsby’s yearning and the green light across the bay",
+      "staging_notes": "Headlamps on dark drive; frogs’ chorus; a cat’s silhouette; Gatsby a distant figure; he stretches his arms toward the black water; single green light far away",
+      "captions": [
+        {
+          "purpose": "voice",
+          "text": "I could distinguish nothing but a single green light, far across the water."
+        }
+      ],
+      "exchange": [
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "My neighbor… Is that him?",
+          "purpose": "question",
+          "grounding": "dramatized",
+          "source_note": "“Something… suggested that it was Mr. Gatsby himself.”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "Mr. Gatsby—",
+          "purpose": "offer",
+          "grounding": "converted",
+          "source_note": "“I decided to call to him…”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "No. Let him be.",
+          "purpose": "decision",
+          "grounding": "dramatized",
+          "source_note": "“I decided to call to him… But I didn’t call to him…”"
+        }
+      ]
+    }
+  ]
+}

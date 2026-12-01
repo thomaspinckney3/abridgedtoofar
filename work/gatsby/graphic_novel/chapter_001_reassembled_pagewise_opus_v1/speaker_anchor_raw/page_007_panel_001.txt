@@ -1,0 +1,37 @@
+{
+  "page_number": 7,
+  "anchors": [
+    {
+      "panel_number": 1,
+      "text_index": 1,
+      "kind": "speech",
+      "speaker": "Jordan Baker",
+      "text": "You live in West Egg. You must know Gatsby.",
+      "visible": true,
+      "confidence": 0.89,
+      "mouth_point": {"x": 309, "y": 823},
+      "mouth_point_ratio": {"x": 0.268, "y": 0.535},
+      "tail_target_point": {"x": 294, "y": 853},
+      "tail_target_point_ratio": {"x": 0.255, "y": 0.555},
+      "face_box": {"x1": 236, "y1": 753, "x2": 340, "y2": 899},
+      "evidence": "Standing woman on the left in profile facing right; her lips are clearly visible around x≈0.27, y≈0.54.",
+      "reason": "Jordan is at the left as specified; tail is offset slightly down-left toward the bottom-left balloon zone and placed just outside the lips. Face box encloses the visible head to keep balloons off the face."
+    },
+    {
+      "panel_number": 1,
+      "text_index": 2,
+      "kind": "speech",
+      "speaker": "Daisy Buchanan",
+      "text": "Gatsby? What Gatsby?",
+      "visible": true,
+      "confidence": 0.87,
+      "mouth_point": {"x": 605, "y": 1029},
+      "mouth_point_ratio": {"x": 0.525, "y": 0.670},
+      "tail_target_point": {"x": 628, "y": 1060},
+      "tail_target_point_ratio": {"x": 0.545, "y": 0.690},
+      "face_box": {"x1": 542, "y1": 938, "x2": 674, "y2": 1122},
+      "evidence": "Center-right seated woman looking up-left; mouth visible near x≈0.53, y≈0.67. This matches the right-region speaker.",
+      "reason": "Selected the seated woman (Daisy) rather than the man on the far right per speaker name and region. Tail target is nudged down-right from the lips toward the bottom-right balloon zone; face box covers her visible head."
+    }
+  ]
+}

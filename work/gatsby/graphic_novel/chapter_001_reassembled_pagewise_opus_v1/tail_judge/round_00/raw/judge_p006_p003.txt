@@ -1,0 +1,28 @@
+{
+  "page_number": 6,
+  "panel_number": 3,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": false,
+      "tip_location": "no tail visible; the balloon sits between Tom’s forearm and Nick’s upturned face",
+      "lands_on": "background",
+      "person_at_tip": "none",
+      "matches_intended_speaker": false,
+      "attribution_reads_correctly": false,
+      "confidence": 0.46,
+      "evidence": "The ‘Never heard of them.’ balloon has no tapering pointer; it is an oval shape with no tail, positioned between both characters, creating ambiguity."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "on the seated man’s upper chest at the tie knot, just below his chin",
+      "lands_on": "near_head",
+      "person_at_tip": "Nick Carraway",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.86,
+      "evidence": "A clear tapered tail from the balloon points to the seated man’s collar/tie area directly beneath his face, unmistakably indicating Nick."
+    }
+  ]
+}

@@ -1,0 +1,447 @@
+{
+  "run_dir": "work/gatsby/graphic_novel/chapter_001_reassembled_pagewise_opus_v1",
+  "storyboard": "work/gatsby/graphic_novel/chapter_001_reassembled_pagewise_opus_v1/storyboard.panel_art_v7.json",
+  "anchors_in": "work/gatsby/graphic_novel/chapter_001_reassembled_pagewise_opus_v1/speaker_anchors_v7.json",
+  "anchors_out": "work/gatsby/graphic_novel/chapter_001_reassembled_pagewise_opus_v1/speaker_anchors_judged.json",
+  "model": "openai:gpt-5",
+  "max_rounds": 2,
+  "dry_run": false,
+  "rounds": [
+    {
+      "round": 0,
+      "judged_panels": [
+        [
+          6,
+          3
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          10,
+          4
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          11,
+          3
+        ]
+      ],
+      "verdicts": {
+        "6.3.1": {
+          "text_index": 1,
+          "tail_visible": false,
+          "tip_location": "no tail visible; the balloon sits between Tom’s forearm and Nick’s upturned face",
+          "lands_on": "background",
+          "person_at_tip": "none",
+          "matches_intended_speaker": false,
+          "attribution_reads_correctly": false,
+          "confidence": 0.46,
+          "evidence": "The ‘Never heard of them.’ balloon has no tapering pointer; it is an oval shape with no tail, positioned between both characters, creating ambiguity.",
+          "round": 0,
+          "passed": false
+        },
+        "6.3.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "on the seated man’s upper chest at the tie knot, just below his chin",
+          "lands_on": "near_head",
+          "person_at_tip": "Nick Carraway",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.86,
+          "evidence": "A clear tapered tail from the balloon points to the seated man’s collar/tie area directly beneath his face, unmistakably indicating Nick.",
+          "round": 0,
+          "passed": true
+        },
+        "7.1.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "just in front of the standing left woman's waist",
+          "lands_on": "torso",
+          "person_at_tip": "Jordan Baker",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": false,
+          "confidence": 0.66,
+          "evidence": "The balloon’s tail points left and ends at Jordan’s mid‑torso well below her head, rather than near a face, which can cause hesitation despite indicating the correct figure.",
+          "round": 0,
+          "passed": false
+        },
+        "7.1.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "beside the seated blonde woman's cheek at center",
+          "lands_on": "near_head",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.87,
+          "evidence": "The right-hand balloon’s tail runs left and terminates at Daisy’s cheek/mouth area, clearly indicating her as the speaker.",
+          "round": 0,
+          "passed": true
+        },
+        "10.4.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "on the blonde woman's left forearm at her waist",
+          "lands_on": "hand",
+          "person_at_tip": "Daisy",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.78,
+          "evidence": "Short tail from the balloon’s right edge points directly to the blonde woman between the two men, landing on her forearm.",
+          "round": 0,
+          "passed": false
+        },
+        "10.4.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "at the profile of the woman on the stairs, near her cheek",
+          "lands_on": "face",
+          "person_at_tip": "Jordan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.93,
+          "evidence": "Angular tail leads up the stairs and ends on the stair-climbing woman’s face.",
+          "round": 0,
+          "passed": true
+        },
+        "11.1.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "at the standing man's mouth on the left (Tom), beside his cheek",
+          "lands_on": "face",
+          "person_at_tip": "Tom Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.9,
+          "evidence": "The balloon on the right-center has a tail that angles left and ends directly at Tom’s mouth/jaw area.",
+          "round": 0,
+          "passed": true
+        },
+        "11.1.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "just below the seated woman's chin on the right (Daisy), on her neckline",
+          "lands_on": "near_head",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.84,
+          "evidence": "The lower balloon’s tail points up-left to Daisy and terminates just beneath her chin, clearly indicating her.",
+          "round": 0,
+          "passed": true
+        },
+        "11.2.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "just left of the seated blonde woman's mouth in the center",
+          "lands_on": "face",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.93,
+          "evidence": "The balloon sits to the left of center and its short tail angles down-right, touching the speaking woman's cheek/mouth area.",
+          "round": 0,
+          "passed": true
+        },
+        "11.2.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "on the standing man's vest at mid-torso on the right",
+          "lands_on": "torso",
+          "person_at_tip": "Tom Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.88,
+          "evidence": "A long, sharp tail from the right-hand balloon points directly into the suit front of the man standing on the right.",
+          "round": 0,
+          "passed": false
+        },
+        "11.3.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "just left of the woman in the doorway’s chin, at her neckline",
+          "lands_on": "near_head",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.77,
+          "evidence": "The upper balloon’s tail angles rightward into the lit doorway and ends beside the left figure’s face (Daisy).",
+          "round": 0,
+          "passed": true
+        },
+        "11.3.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "on the man in the doorway’s right side, touching his jacket near the waist",
+          "lands_on": "torso",
+          "person_at_tip": "Tom Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.69,
+          "evidence": "The lower balloon has a long tail pointing up-right and terminating on the right figure’s torso (Tom), clearly distinguishing him from Daisy.",
+          "round": 0,
+          "passed": false
+        }
+      }
+    },
+    {
+      "round": 1,
+      "judged_panels": [
+        [
+          6,
+          3
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          10,
+          4
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          11,
+          3
+        ]
+      ],
+      "verdicts": {
+        "6.3.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "beside Tom's cheek on the left, just next to his mouth",
+          "lands_on": "near_head",
+          "person_at_tip": "Tom Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.92,
+          "evidence": "The balloon 'Never heard of them.' sits to the right of the standing man and its short triangular tail points directly to the side of his face.",
+          "round": 1,
+          "passed": true
+        },
+        "6.3.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "at the seated man's tie knot just below his chin",
+          "lands_on": "near_head",
+          "person_at_tip": "Nick Carraway",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.9,
+          "evidence": "The balloon 'You will. You will if you stay in the East.' has a tail that angles up toward the seated man's upper chest right under his chin, clearly indicating him.",
+          "round": 1,
+          "passed": true
+        },
+        "7.1.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "on the standing woman's jawline, just in front of her lips on the left side of the panel",
+          "lands_on": "face",
+          "person_at_tip": "Jordan Baker",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.93,
+          "evidence": "The tail drops from the balloon and its tip touches the profile of the left-standing woman’s cheek/jaw, clearly indicating Jordan.",
+          "round": 1,
+          "passed": true
+        },
+        "7.1.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "on the seated woman's cheek beside her mouth in the center-right",
+          "lands_on": "face",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.9,
+          "evidence": "The tail extends leftward from the balloon near the man and ends directly on the seated woman’s face, identifying Daisy as the speaker.",
+          "round": 1,
+          "passed": true
+        },
+        "10.4.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "at the crown of Daisy's head, between her and the man beside her",
+          "lands_on": "face",
+          "person_at_tip": "Daisy",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.88,
+          "evidence": "A short tail from the left balloon angles down-right and ends on Daisy's hairline; no other head is as close.",
+          "round": 1,
+          "passed": true
+        },
+        "10.4.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "beside Jordan's cheek as she stands on the staircase at right",
+          "lands_on": "near_head",
+          "person_at_tip": "Jordan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.9,
+          "evidence": "The right balloon's tail runs up-right to the woman on the stairs and terminates adjacent to her face.",
+          "round": 1,
+          "passed": true
+        },
+        "11.2.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "just left of Daisy's cheek, beside her hair",
+          "lands_on": "near_head",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.86,
+          "evidence": "A white tail from the left balloon points rightward and ends beside the seated blonde woman's face, clearly indicating Daisy at center.",
+          "round": 1,
+          "passed": true
+        },
+        "11.2.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "just above the seated woman's raised right hand",
+          "lands_on": "hand",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": false,
+          "attribution_reads_correctly": false,
+          "confidence": 0.66,
+          "evidence": "The balloon over Daisy's lap has a white tail whose tip ends by her raised hand; although a dark spike extends toward the standing man (Tom), the visible white tip lands on Daisy, misleading attribution.",
+          "round": 1,
+          "passed": false
+        },
+        "11.3.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "beside Daisy’s waist on the left figure in the doorway",
+          "lands_on": "torso",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": false,
+          "confidence": 0.7,
+          "evidence": "The long tail from the upper balloon angles to the woman standing left in the doorway but ends by her midsection, not near her head.",
+          "round": 1,
+          "passed": false
+        },
+        "11.3.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "on Tom’s lower torso/hip area of the right figure in the doorway",
+          "lands_on": "torso",
+          "person_at_tip": "Tom Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": false,
+          "confidence": 0.69,
+          "evidence": "The lower balloon’s short tail points to the man on the right but lands at his waist area, rather far from his head, making the attribution less immediate.",
+          "round": 1,
+          "passed": false
+        }
+      }
+    },
+    {
+      "round": 2,
+      "judged_panels": [
+        [
+          11,
+          2
+        ],
+        [
+          11,
+          3
+        ]
+      ],
+      "verdicts": {
+        "11.2.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "just left of Daisy's cheek, aimed toward her mouth",
+          "lands_on": "face",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.89,
+          "evidence": "A short tail from the balloon points directly into the seated center woman's face as she gestures; this matches Daisy beginning her line.",
+          "round": 2,
+          "passed": true
+        },
+        "11.2.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "on Tom's vest at mid-chest, below his tie",
+          "lands_on": "torso",
+          "person_at_tip": "Tom Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.86,
+          "evidence": "A long tail extends up-right from the balloon and lands on the standing man at the right (Tom), clearly separating from Daisy and Nick.",
+          "round": 2,
+          "passed": false
+        },
+        "11.3.1": {
+          "text_index": 1,
+          "tail_visible": true,
+          "tip_location": "on the left woman's light dress at her mid‑torso inside the doorway",
+          "lands_on": "torso",
+          "person_at_tip": "Daisy Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.74,
+          "evidence": "Lower balloon’s tail exits to the right and ends on the left member of the couple in the doorway (Daisy), consistent with her being the left-side speaker.",
+          "round": 2,
+          "passed": false
+        },
+        "11.3.2": {
+          "text_index": 2,
+          "tail_visible": true,
+          "tip_location": "on the right man's jacket near his waist as he stands in the doorway",
+          "lands_on": "torso",
+          "person_at_tip": "Tom Buchanan",
+          "matches_intended_speaker": true,
+          "attribution_reads_correctly": true,
+          "confidence": 0.85,
+          "evidence": "Upper balloon’s short angular tail points rightward directly onto the right figure’s torso (Tom), clearly distinguishing him from Daisy on his left.",
+          "round": 2,
+          "passed": false
+        }
+      }
+    }
+  ],
+  "selected_rounds": {
+    "6.3": 1,
+    "7.1": 1,
+    "10.4": 1,
+    "11.1": 0,
+    "11.2": 2,
+    "11.3": 0
+  },
+  "marker_errors": [],
+  "unresolved": [
+    "11.2.2",
+    "11.3.2"
+  ],
+  "passed": [
+    "10.4.1",
+    "10.4.2",
+    "11.1.1",
+    "11.1.2",
+    "11.2.1",
+    "11.3.1",
+    "6.3.1",
+    "6.3.2",
+    "7.1.1",
+    "7.1.2"
+  ]
+}

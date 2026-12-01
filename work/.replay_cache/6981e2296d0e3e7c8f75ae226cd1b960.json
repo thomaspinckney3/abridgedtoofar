@@ -1,0 +1,51 @@
+{
+  "ts": "2026-08-13T15:01:33",
+  "key": "6981e2296d0e3e7c8f75ae226cd1b960",
+  "model": "openai:gpt-5",
+  "source_fingerprint": {
+    "version": 1,
+    "group": "scene_coherence_judge",
+    "hash": "a146f4a39dc12d9f4470a440c38405f2",
+    "files": [
+      {
+        "path": "forage/artifacts.py",
+        "sha256": "cd92df075d374e276f0429975079910b49a324ca12414f3e701ecc294d5bb46b",
+        "missing": false
+      },
+      {
+        "path": "forage/chapter_split.py",
+        "sha256": "5b5f72795535bed8b5c22cb53a8e0c5f04612976a761b2093ab86abb092eeb11",
+        "missing": false
+      },
+      {
+        "path": "forage/epub_reader.py",
+        "sha256": "d620e0a0bfc305633f79d79d1893b28d67771866a27503bee51e71b20736916e",
+        "missing": false
+      },
+      {
+        "path": "forage/llm.py",
+        "sha256": "a725c6ef45a63a59ce7da1ca9a92bd1487feae62b5c1ddebf19e80dc665d7fa9",
+        "missing": false
+      },
+      {
+        "path": "forage/prompts.py",
+        "sha256": "795198ca2ccbe0f676a9dceaf868a560b7aa9be2e13434518cf19c4efef8493a",
+        "missing": false
+      },
+      {
+        "path": "forage/source_fingerprint.py",
+        "sha256": "95330425d5f6618a1f820d37c9e3c14b8b4cb4c6dcf1485cf99ccd41cfe0ed25",
+        "missing": false
+      }
+    ]
+  },
+  "response": {
+    "text": "{\n  \"scenes\": [\n    {\n      \"scene_id\": 1,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 2,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 3,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 4,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 5,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 6,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 7,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 8,\n      \"coherent\": true,\n      \"issues\": [\n        {\n          \"type\": \"answer_before_question\",\n          \"detail\": \"Jordan says 'No, thanks. I\u2019m absolutely in training.' without any on-page offer or question prompting a refusal.\"\n        }\n      ]\n    },\n    {\n      \"scene_id\": 9,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 10,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 11,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 12,\n      \"coherent\": true,\n      \"issues\": []\n    },\n    {\n      \"scene_id\": 13,\n      \"coherent\": true,\n      \"issues\": []\n    }\n  ],\n  \"chapter_notes\": \"The chapter reads cleanly as a story: Nick sets out for the East, settles in West Egg, visits his cousin Daisy and Tom in East Egg, and dinner talk establishes character dynamics, Tom\u2019s temperament, and a rumor of his affair. Gatsby is introduced as the mysterious neighbor, capped by the green light image. Dialogue generally tracks cause and effect, with only a minor moment where Jordan refuses an unseen offer; otherwise the plot and expectations advance throughout.\"\n}",
+    "input_tokens": 1609,
+    "output_tokens": 4952,
+    "cache_read_tokens": null,
+    "cache_write_tokens": null,
+    "duration_s": 78.083811044693,
+    "stop_reason": "stop"
+  }
+}

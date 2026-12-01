@@ -1,0 +1,37 @@
+{
+  "page_number": 6,
+  "anchors": [
+    {
+      "panel_number": 3,
+      "text_index": 1,
+      "kind": "speech",
+      "speaker": "Tom Buchanan",
+      "text": "Never heard of them.",
+      "visible": true,
+      "confidence": 0.9,
+      "mouth_point": {"x": 432, "y": 653},
+      "mouth_point_ratio": {"x": 0.375, "y": 0.425},
+      "tail_target_point": {"x": 409, "y": 683},
+      "tail_target_point_ratio": {"x": 0.355, "y": 0.445},
+      "face_box": {"x1": 369, "y1": 523, "x2": 507, "y2": 722},
+      "evidence": "Standing man on the left in tan suit with hand on chair; mouth clearly visible slightly above the y=0.4–0.5 band, around x=0.35–0.40.",
+      "reason": "Speaker region is left; mouth chosen at center of lips. Tail target nudged down-left toward the bottom-left balloon zone, placed just outside the lower face edge."
+    },
+    {
+      "panel_number": 3,
+      "text_index": 2,
+      "kind": "speech",
+      "speaker": "Nick Carraway",
+      "text": "You will. You will if you stay in the East.",
+      "visible": true,
+      "confidence": 0.92,
+      "mouth_point": {"x": 767, "y": 1017},
+      "mouth_point_ratio": {"x": 0.666, "y": 0.662},
+      "tail_target_point": {"x": 800, "y": 1052},
+      "tail_target_point_ratio": {"x": 0.695, "y": 0.685},
+      "face_box": {"x1": 691, "y1": 891, "x2": 852, "y2": 1106},
+      "evidence": "Seated man on the right in a white suit looking up; lips visible around the y=0.65–0.67 band near x=0.65–0.70.",
+      "reason": "Speaker region is right; mouth point set at visible lips. Tail target offset down-right toward the bottom-right balloon zone, just outside the mouth/cheek edge."
+    }
+  ]
+}

@@ -1,0 +1,735 @@
+{
+  "run_dir": "work/gatsby/graphic_novel/chapter_001_reassembled_pagewise_opus_v1",
+  "storyboard": "work/gatsby/graphic_novel/chapter_001_reassembled_pagewise_opus_v1/storyboard.panel_art_v7.json",
+  "image_dir": "work/gatsby/graphic_novel/chapter_001_reassembled_pagewise_opus_v1/panel_art_v7",
+  "model": "openai:gpt-5",
+  "image_source": "panels",
+  "grid_overlay": true,
+  "dry_run": false,
+  "pages": [
+    {
+      "page_number": 1,
+      "anchors": []
+    },
+    {
+      "page_number": 2,
+      "anchors": []
+    },
+    {
+      "page_number": 3,
+      "anchors": []
+    },
+    {
+      "page_number": 4,
+      "anchors": []
+    },
+    {
+      "page_number": 5,
+      "anchors": []
+    },
+    {
+      "page_number": 6,
+      "anchors": [
+        {
+          "panel_number": 3,
+          "text_index": 1,
+          "kind": "speech",
+          "speaker": "Tom Buchanan",
+          "text": "Never heard of them.",
+          "visible": true,
+          "confidence": 0.78,
+          "mouth_point": {
+            "x": 298,
+            "y": 1362
+          },
+          "mouth_point_ratio": {
+            "x": 0.375,
+            "y": 0.32994199931763907
+          },
+          "tail_target_point": {
+            "x": 298,
+            "y": 1362
+          },
+          "tail_target_point_ratio": {
+            "x": 0.375,
+            "y": 0.32994199931763907
+          },
+          "source_image_point": {
+            "x": 432,
+            "y": 507
+          },
+          "source_image_point_ratio": {
+            "x": 0.375,
+            "y": 0.33
+          },
+          "source_tail_target_point": {
+            "x": 409,
+            "y": 684
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.355,
+            "y": 0.445
+          },
+          "face_box": {
+            "x1": 258,
+            "y1": 1373,
+            "x2": 346,
+            "y2": 1499
+          },
+          "evidence": "Standing man on the left in tan suit with hand on chair; mouth clearly visible slightly above the y=0.4–0.5 band, around x=0.35–0.40.",
+          "reason": "Speaker region is left; mouth chosen at center of lips. Tail target nudged down-left toward the bottom-left balloon zone, placed just outside the lower face edge.",
+          "source": "tail_judge_marker_pick",
+          "face_box_ratio": {
+            "x1": 0.3203125,
+            "y1": 0.34044037160241103,
+            "x2": 0.4401041666666667,
+            "y2": 0.470041865688616
+          }
+        },
+        {
+          "panel_number": 3,
+          "text_index": 2,
+          "kind": "speech",
+          "speaker": "Nick Carraway",
+          "text": "You will. You will if you stay in the East.",
+          "visible": true,
+          "confidence": 0.92,
+          "mouth_point": {
+            "x": 511,
+            "y": 1687
+          },
+          "mouth_point_ratio": {
+            "x": 0.666,
+            "y": 0.6620552712384853
+          },
+          "tail_target_point": {
+            "x": 532,
+            "y": 1709
+          },
+          "tail_target_point_ratio": {
+            "x": 0.695,
+            "y": 0.6850631183896282
+          },
+          "source_image_point": {
+            "x": 767,
+            "y": 1017
+          },
+          "source_image_point_ratio": {
+            "x": 0.666,
+            "y": 0.662
+          },
+          "source_tail_target_point": {
+            "x": 801,
+            "y": 1052
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.695,
+            "y": 0.685
+          },
+          "face_box": {
+            "x1": 463,
+            "y1": 1607,
+            "x2": 565,
+            "y2": 1744
+          },
+          "evidence": "Seated man on the right in a white suit looking up; lips visible around the y=0.65–0.67 band near x=0.65–0.70.",
+          "reason": "Speaker region is right; mouth point set at visible lips. Tail target offset down-right toward the bottom-right balloon zone, just outside the mouth/cheek edge.",
+          "source": "speaker_anchor_detection_panel",
+          "face_box_ratio": {
+            "x1": 0.5998263888888888,
+            "y1": 0.5801054460934835,
+            "x2": 0.7395833333333334,
+            "y2": 0.720127160809735
+          }
+        }
+      ]
+    },
+    {
+      "page_number": 7,
+      "anchors": [
+        {
+          "panel_number": 1,
+          "text_index": 1,
+          "kind": "speech",
+          "speaker": "Jordan Baker",
+          "text": "You live in West Egg. You must know Gatsby.",
+          "visible": true,
+          "confidence": 0.76,
+          "mouth_point": {
+            "x": 161,
+            "y": 529
+          },
+          "mouth_point_ratio": {
+            "x": 0.188,
+            "y": 0.5100034118048448
+          },
+          "tail_target_point": {
+            "x": 161,
+            "y": 529
+          },
+          "tail_target_point_ratio": {
+            "x": 0.188,
+            "y": 0.5100034118048448
+          },
+          "source_image_point": {
+            "x": 217,
+            "y": 783
+          },
+          "source_image_point_ratio": {
+            "x": 0.188,
+            "y": 0.51
+          },
+          "source_tail_target_point": {
+            "x": 294,
+            "y": 852
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.255,
+            "y": 0.555
+          },
+          "face_box": {
+            "x1": 173,
+            "y1": 510,
+            "x2": 239,
+            "y2": 603
+          },
+          "evidence": "Standing woman on the left in profile facing right; her lips are clearly visible around x≈0.27, y≈0.54.",
+          "reason": "Jordan is at the left as specified; tail is offset slightly down-left toward the bottom-left balloon zone and placed just outside the lips. Face box encloses the visible head to keep balloons off the face.",
+          "source": "tail_judge_marker_pick",
+          "face_box_ratio": {
+            "x1": 0.20486111111111108,
+            "y1": 0.4902310431593313,
+            "x2": 0.2951388888888889,
+            "y2": 0.5853155564085067
+          }
+        },
+        {
+          "panel_number": 1,
+          "text_index": 2,
+          "kind": "speech",
+          "speaker": "Daisy Buchanan",
+          "text": "Gatsby? What Gatsby?",
+          "visible": true,
+          "confidence": 0.87,
+          "mouth_point": {
+            "x": 408,
+            "y": 686
+          },
+          "mouth_point_ratio": {
+            "x": 0.525,
+            "y": 0.6700580006823611
+          },
+          "tail_target_point": {
+            "x": 422,
+            "y": 705
+          },
+          "tail_target_point_ratio": {
+            "x": 0.545,
+            "y": 0.6900648242920504
+          },
+          "source_image_point": {
+            "x": 605,
+            "y": 1029
+          },
+          "source_image_point_ratio": {
+            "x": 0.525,
+            "y": 0.67
+          },
+          "source_tail_target_point": {
+            "x": 628,
+            "y": 1060
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.545,
+            "y": 0.69
+          },
+          "face_box": {
+            "x1": 368,
+            "y1": 628,
+            "x2": 452,
+            "y2": 745
+          },
+          "evidence": "Center-right seated woman looking up-left; mouth visible near x≈0.53, y≈0.67. This matches the right-region speaker.",
+          "reason": "Selected the seated woman (Daisy) rather than the man on the far right per speaker name and region. Tail target is nudged down-right from the lips toward the bottom-right balloon zone; face box covers her visible head.",
+          "source": "speaker_anchor_detection_panel",
+          "face_box_ratio": {
+            "x1": 0.4704861111111111,
+            "y1": 0.6107148441942455,
+            "x2": 0.5850694444444444,
+            "y2": 0.7305473814397817
+          }
+        }
+      ]
+    },
+    {
+      "page_number": 8,
+      "anchors": []
+    },
+    {
+      "page_number": 9,
+      "anchors": []
+    },
+    {
+      "page_number": 10,
+      "anchors": [
+        {
+          "panel_number": 4,
+          "text_index": 1,
+          "kind": "speech",
+          "speaker": "Daisy",
+          "text": "Come over often, Nick—I'll fling you together.",
+          "visible": true,
+          "confidence": 0.82,
+          "mouth_point": {
+            "x": 1189,
+            "y": 1450
+          },
+          "mouth_point_ratio": {
+            "x": 0.5573,
+            "y": 0.41997270556124194
+          },
+          "tail_target_point": {
+            "x": 1189,
+            "y": 1450
+          },
+          "tail_target_point_ratio": {
+            "x": 0.5573,
+            "y": 0.41997270556124194
+          },
+          "source_image_point": {
+            "x": 642,
+            "y": 645
+          },
+          "source_image_point_ratio": {
+            "x": 0.5573,
+            "y": 0.42
+          },
+          "source_tail_target_point": {
+            "x": 621,
+            "y": 844
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.5391,
+            "y": 0.5495
+          },
+          "face_box": {
+            "x1": 1160,
+            "y1": 1504,
+            "x2": 1219,
+            "y2": 1603
+          },
+          "evidence": "Blonde woman center-left linking her arm with the man in the tan suit; her face is between x≈0.52–0.60 and y≈0.47–0.58 on the grid.",
+          "reason": "Speaker region is left; mouth located on her visible profile. Tail target is nudged down-left toward the bottom-left balloon zone at the edge of the lower face.",
+          "source": "tail_judge_marker_pick",
+          "face_box_ratio": {
+            "x1": 0.5190972222222222,
+            "y1": 0.47525197600363933,
+            "x2": 0.5989583333333333,
+            "y2": 0.576197863357216
+          }
+        },
+        {
+          "panel_number": 4,
+          "text_index": 2,
+          "kind": "speech",
+          "speaker": "Jordan",
+          "text": "Good night! I haven't heard a word.",
+          "visible": true,
+          "confidence": 0.9,
+          "mouth_point": {
+            "x": 1393,
+            "y": 1521
+          },
+          "mouth_point_ratio": {
+            "x": 0.8359,
+            "y": 0.49219733879222116
+          },
+          "tail_target_point": {
+            "x": 1405,
+            "y": 1535
+          },
+          "tail_target_point_ratio": {
+            "x": 0.8533,
+            "y": 0.5065022176731491
+          },
+          "source_image_point": {
+            "x": 963,
+            "y": 756
+          },
+          "source_image_point_ratio": {
+            "x": 0.8359,
+            "y": 0.4922
+          },
+          "source_tail_target_point": {
+            "x": 983,
+            "y": 778
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.8533,
+            "y": 0.5065
+          },
+          "face_box": {
+            "x1": 1370,
+            "y1": 1466,
+            "x2": 1421,
+            "y2": 1568
+          },
+          "evidence": "Woman on the right standing on the staircase, turned toward the group; head located around x≈0.81–0.87 and y≈0.44–0.54.",
+          "reason": "Speaker region is right; mouth identified on her left-facing profile. Tail target offset slightly down-right toward the bottom-right balloon zone, just outside the lips/chin line.",
+          "source": "speaker_anchor_detection_panel",
+          "face_box_ratio": {
+            "x1": 0.8055555555555555,
+            "y1": 0.43617614864096443,
+            "x2": 0.875,
+            "y2": 0.5403783549414307
+          }
+        }
+      ]
+    },
+    {
+      "page_number": 11,
+      "anchors": [
+        {
+          "panel_number": 1,
+          "text_index": 1,
+          "kind": "speech",
+          "speaker": "Tom Buchanan",
+          "text": "They oughtn't to let her run around the country this way.",
+          "visible": true,
+          "confidence": 0.88,
+          "mouth_point": {
+            "x": 236,
+            "y": 384
+          },
+          "mouth_point_ratio": {
+            "x": 0.291,
+            "y": 0.3609525759126578
+          },
+          "tail_target_point": {
+            "x": 214,
+            "y": 406
+          },
+          "tail_target_point_ratio": {
+            "x": 0.25999999999999995,
+            "y": 0.38396042306380085
+          },
+          "source_image_point": {
+            "x": 335,
+            "y": 554
+          },
+          "source_image_point_ratio": {
+            "x": 0.291,
+            "y": 0.361
+          },
+          "source_tail_target_point": {
+            "x": 300,
+            "y": 590
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.26,
+            "y": 0.384
+          },
+          "face_box": {
+            "x1": 182,
+            "y1": 266,
+            "x2": 284,
+            "y2": 441
+          },
+          "evidence": "Left side standing man in suit; clear profile with visible lips around grid x≈0.29, y≈0.36.",
+          "reason": "Speaker region is left; mouth localized on the profile. Tail target offset down-left toward bottom-left balloon zone and just outside the lower face edge.",
+          "source": "speaker_anchor_detection_panel",
+          "face_box_ratio": {
+            "x1": 0.21701388888888887,
+            "y1": 0.24079701182759017,
+            "x2": 0.35590277777777773,
+            "y2": 0.4198945539065166
+          }
+        },
+        {
+          "panel_number": 1,
+          "text_index": 2,
+          "kind": "speech",
+          "speaker": "Daisy Buchanan",
+          "text": "Her family is one aunt about a thousand years old. Besides, Nick's going to look after her.",
+          "visible": true,
+          "confidence": 0.89,
+          "mouth_point": {
+            "x": 545,
+            "y": 642
+          },
+          "mouth_point_ratio": {
+            "x": 0.712,
+            "y": 0.6250426475605596
+          },
+          "tail_target_point": {
+            "x": 571,
+            "y": 664
+          },
+          "tail_target_point_ratio": {
+            "x": 0.7469999999999999,
+            "y": 0.6480504947117025
+          },
+          "source_image_point": {
+            "x": 820,
+            "y": 960
+          },
+          "source_image_point_ratio": {
+            "x": 0.712,
+            "y": 0.625
+          },
+          "source_tail_target_point": {
+            "x": 861,
+            "y": 995
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.747,
+            "y": 0.648
+          },
+          "face_box": {
+            "x1": 507,
+            "y1": 578,
+            "x2": 596,
+            "y2": 715
+          },
+          "evidence": "Right side seated woman in white dress; head turned left with visible mouth around grid x≈0.71, y≈0.62.",
+          "reason": "Speaker region is right; mouth identified on her face. Tail target placed slightly down-right from lips toward bottom-right balloon zone, just outside the jawline.",
+          "source": "speaker_anchor_detection_panel",
+          "face_box_ratio": {
+            "x1": 0.6597222222222222,
+            "y1": 0.5599162686227681,
+            "x2": 0.78125,
+            "y2": 0.6999379833390197
+          }
+        },
+        {
+          "panel_number": 2,
+          "text_index": 1,
+          "kind": "speech",
+          "speaker": "Daisy Buchanan",
+          "text": "From Louisville. Our beautiful white—",
+          "visible": true,
+          "confidence": 0.88,
+          "mouth_point": {
+            "x": 1136,
+            "y": 583
+          },
+          "mouth_point_ratio": {
+            "x": 0.485,
+            "y": 0.5650221767314909
+          },
+          "tail_target_point": {
+            "x": 1114,
+            "y": 603
+          },
+          "tail_target_point_ratio": {
+            "x": 0.45499999999999996,
+            "y": 0.5850290003411805
+          },
+          "source_image_point": {
+            "x": 559,
+            "y": 868
+          },
+          "source_image_point_ratio": {
+            "x": 0.485,
+            "y": 0.565
+          },
+          "source_tail_target_point": {
+            "x": 524,
+            "y": 899
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.455,
+            "y": 0.585
+          },
+          "face_box": {
+            "x1": 1103,
+            "y1": 539,
+            "x2": 1169,
+            "y2": 617
+          },
+          "evidence": "Blonde woman seated at center-left on couch; head turned slightly right, lips visible.",
+          "reason": "Speaker_region left matches the seated woman. Mouth located at center of lips; tail target offset down-left toward bottom-left balloon zone; face box bounds visible head.",
+          "source": "speaker_anchor_detection_panel",
+          "face_box_ratio": {
+            "x1": 0.4401041666666667,
+            "y1": 0.5201891774707154,
+            "x2": 0.5303819444444444,
+            "y2": 0.6002946235641988
+          }
+        },
+        {
+          "panel_number": 2,
+          "text_index": 2,
+          "kind": "speech",
+          "speaker": "Tom Buchanan",
+          "text": "Did you give Nick a little heart to heart talk on the veranda?",
+          "visible": true,
+          "confidence": 0.9,
+          "mouth_point": {
+            "x": 1300,
+            "y": 353
+          },
+          "mouth_point_ratio": {
+            "x": 0.71,
+            "y": 0.32994199931763907
+          },
+          "tail_target_point": {
+            "x": 1300,
+            "y": 353
+          },
+          "tail_target_point_ratio": {
+            "x": 0.71,
+            "y": 0.32994199931763907
+          },
+          "source_image_point": {
+            "x": 818,
+            "y": 507
+          },
+          "source_image_point_ratio": {
+            "x": 0.71,
+            "y": 0.33
+          },
+          "source_tail_target_point": {
+            "x": 945,
+            "y": 737
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.82,
+            "y": 0.48
+          },
+          "face_box": {
+            "x1": 1322,
+            "y1": 402,
+            "x2": 1396,
+            "y2": 519
+          },
+          "evidence": "Man standing on right in brown suit; head turned left, mouth visible in profile.",
+          "reason": "Speaker_region right matches standing man. Mouth placed on lower face; tail target offset down-right toward bottom-right balloon zone; face box encloses visible head.",
+          "source": "tail_judge_marker_pick",
+          "face_box_ratio": {
+            "x1": 0.7395833333333334,
+            "y1": 0.38016746275446384,
+            "x2": 0.8402777777777778,
+            "y2": 0.5
+          }
+        },
+        {
+          "panel_number": 3,
+          "text_index": 1,
+          "kind": "speech",
+          "speaker": "Daisy Buchanan",
+          "text": "Wait! We heard you were engaged to a girl out West.",
+          "visible": true,
+          "confidence": 0.86,
+          "mouth_point": {
+            "x": 556,
+            "y": 1524
+          },
+          "mouth_point_ratio": {
+            "x": 0.727,
+            "y": 0.4949982940975776
+          },
+          "tail_target_point": {
+            "x": 547,
+            "y": 1531
+          },
+          "tail_target_point_ratio": {
+            "x": 0.7149999999999999,
+            "y": 0.5030010235414535
+          },
+          "source_image_point": {
+            "x": 838,
+            "y": 760
+          },
+          "source_image_point_ratio": {
+            "x": 0.727,
+            "y": 0.495
+          },
+          "source_tail_target_point": {
+            "x": 824,
+            "y": 773
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.715,
+            "y": 0.503
+          },
+          "face_box": {
+            "x1": 532,
+            "y1": 1485,
+            "x2": 583,
+            "y2": 1587
+          },
+          "evidence": "Woman at the brightly lit doorway, left side of the pair; mouth visible around x≈0.73, y≈0.49.",
+          "reason": "Speaker is the left member of the doorway pair (matches speaker_region=left). Tail target offset slightly down-left toward the bottom_left balloon zone and just outside the lips.",
+          "source": "speaker_anchor_detection_panel",
+          "face_box_ratio": {
+            "x1": 0.6944444444444444,
+            "y1": 0.4557140623223019,
+            "x2": 0.7638888888888888,
+            "y2": 0.5599162686227681
+          }
+        },
+        {
+          "panel_number": 3,
+          "text_index": 2,
+          "kind": "speech",
+          "speaker": "Tom Buchanan",
+          "text": "That's right. We heard that you were engaged.",
+          "visible": true,
+          "confidence": 0.86,
+          "mouth_point": {
+            "x": 628,
+            "y": 1450
+          },
+          "mouth_point_ratio": {
+            "x": 0.8250000000000001,
+            "y": 0.41997270556124194
+          },
+          "tail_target_point": {
+            "x": 628,
+            "y": 1450
+          },
+          "tail_target_point_ratio": {
+            "x": 0.8250000000000001,
+            "y": 0.41997270556124194
+          },
+          "source_image_point": {
+            "x": 950,
+            "y": 645
+          },
+          "source_image_point_ratio": {
+            "x": 0.825,
+            "y": 0.42
+          },
+          "source_tail_target_point": {
+            "x": 968,
+            "y": 783
+          },
+          "source_tail_target_point_ratio": {
+            "x": 0.84,
+            "y": 0.51
+          },
+          "face_box": {
+            "x1": 615,
+            "y1": 1485,
+            "x2": 664,
+            "y2": 1593
+          },
+          "evidence": "Man at the brightly lit doorway, right side of the pair; mouth visible around x≈0.83, y≈0.50.",
+          "reason": "Speaker is the right member of the doorway pair (matches speaker_region=right). Tail target offset slightly down-right toward the bottom_right balloon zone and just outside the lips.",
+          "source": "tail_judge_marker_pick",
+          "face_box_ratio": {
+            "x1": 0.8072916666666666,
+            "y1": 0.4557140623223019,
+            "x2": 0.875,
+            "y2": 0.5664289065165473
+          }
+        }
+      ]
+    },
+    {
+      "page_number": 12,
+      "anchors": []
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+```json
+{
+  "findings": [
+    {
+      "valid": true,
+      "class": "knowledge_error",
+      "scene_id": 8,
+      "passage": "Jordan Baker [quote]: You live in West Egg. You must know Gatsby.",
+      "source_has": "In the source Jordan's two remarks are separated: she first says 'You live in West Egg, I know somebody there,' then 'You must know Gatsby' — but crucially, Nick's reply 'I don't know a single—' intervenes before she names Gatsby. More importantly, the script places this exchange during the cocktail scene before dinner, whereas in the source it occurs inside the drawing room before dinner is announced, and the script has already placed the cocktail/Jordan-rises beat in scene 8 alongside Tom's bond interrogation, collapsing distinct moments. The real fidelity problem is that the script drops Nick's 'I don't know a single—' denial entirely, making it appear Nick simply absorbs the name without reaction, and then Daisy's 'What Gatsby?' — which the source presents as a causally necessary beat establishing that Gatsby is unknown to Daisy at this point — is completely omitted with no caption or art note to carry it, yet scene 13 depends on Gatsby being a charged, mysterious figure whose identity is still unsettled at the table.",
+      "gate_test_answer": "A source-familiar reader would flinch because Daisy's 'What Gatsby?' is causally necessary — it is the line that marks Gatsby as unknown to her and seeds the mystery that runs through the rest of the chapter and into subsequent scenes — and its absence is not recoverable from art or caption."
+    },
+    {
+      "valid": true,
+      "class": "plot_omission",
+      "scene_id": 8,
+      "passage": "Jordan Baker [quote]: You live in West Egg. You must know Gatsby.",
+      "source_has": "Daisy immediately responds 'Gatsby? What Gatsby?' — establishing that Gatsby is a name she does not place, which is causally necessary for the chapter's mystery and for the later scene where Nick spots Gatsby reaching toward the green light across the water.",
+      "gate_test_answer": "A source-familiar reader would flinch: Daisy's 'What Gatsby?' is not dropped texture but a load-bearing fact — it tells us Daisy does not (openly) recognise the name, and no caption, line, or staging note in scene 8 or afterwards carries this information."
+    },
+    {
+      "valid": true,
+      "class": "event_invention",
+      "scene_id": 6,
+      "passage": "Nick Carraway [invented]: You look well, Tom. The riding suits still fit.",
+      "source_has": "The source contains no greeting exchange between Nick and Tom on the porch; Tom simply says 'I've got a nice place here' and gestures at the view. The invented line implies a prior warm reunion conversation and a specific compliment about Tom's appearance that does not occur.",
+      "gate_test_answer": "A source-familiar reader would flinch at 'The riding suits still fit' because it implies Nick has seen Tom recently enough to have a baseline for comparison, whereas the source establishes Nick has not seen Tom since briefly in Chicago just after the war — and more importantly the remark re-voices Nick's interior narration about Tom's riding clothes as a spoken compliment to Tom's face, inventing a social beat the source does not contain."
+    },
+    {
+      "valid": true,
+      "class": "narrated_exposition",
+      "scene_id": 5,
+      "passage": "Nick Carraway [dramatized]: This is West Egg—the less fashionable one.",
+      "source_has": "This is Nick's private narrative observation addressed to the reader; no one is present in the scene for Nick to address, and the Finnish housekeeper — the only other person staged — has no conversational reason to be told which Egg she is standing in.",
+      "gate_test_answer": "A source-familiar reader would flinch: this is narration in costume, reciting geographical description to no plausible addressee in the scene, exactly the kind of line no person would say aloud in that situation."
+    },
+    {
+      "valid": true,
+      "class": "contradiction",
+      "scene_id": 9,
+      "passage": "Daisy Buchanan [quote]: It couldn't be helped! It's very romantic outdoors.",
+      "source_has": "In the source 'It couldn't be helped!' is Daisy's exclamation on returning to the table after the telephone interruption, and her romantic-outdoors speech is a separate, subsequent remark. The script splices them into a single continuous line, making it sound as though the telephone call was explained away as romantic, whereas the source keeps the two utterances distinct — 'It couldn't be helped!' acknowledges the disruption; the outdoor/nightingale speech is a deliberate change of subject.",
+      "gate_test_answer": "A source-familiar reader would flinch because the fusion misrepresents Daisy's conversational tactic: in the source she first deflects the telephone incident, then pivots to the outdoor rhapsody as a separate manoeuvre, and collapsing them into one line erases that two-step deflection."
+    },
+    {
+      "valid": true,
+      "class": "voice_error",
+      "scene_id": 8,
+      "passage": "Nick Carraway [invented]: A small firm downtown.",
+      "source_has": "In the source Nick says only 'I told him' — the firm's name is withheld from the reader and apparently spoken privately; Nick does not describe his firm as 'small' or 'downtown' anywhere in the chapter. More critically, the source's Tom says 'Never heard of them,' which presupposes Nick named the firm; the invented descriptor 'A small firm downtown' replaces the name with a vague description that does not answer Tom's 'Who with?' in a way Nick would use — Nick's established voice is precise and self-aware, not evasively vague when directly asked a factual question by someone he wants to impress.",
+      "gate_test_answer": "A source-familiar reader would flinch: Nick's answer to 'Who with?' in the source is the firm's actual name (withheld from us but given to Tom), and replacing it with the breezy non-answer 'A small firm downtown' is both out of Nick's careful, slightly status-conscious voice and inconsistent with Tom's scripted comeback 'Never heard of them,' which requires a specific name to dismiss."
+    }
+  ]
+}
+```

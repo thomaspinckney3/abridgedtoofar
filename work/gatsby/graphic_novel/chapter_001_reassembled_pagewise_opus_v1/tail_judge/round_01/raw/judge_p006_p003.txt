@@ -1,0 +1,28 @@
+{
+  "page_number": 6,
+  "panel_number": 3,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "beside Tom's cheek on the left, just next to his mouth",
+      "lands_on": "near_head",
+      "person_at_tip": "Tom Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.92,
+      "evidence": "The balloon 'Never heard of them.' sits to the right of the standing man and its short triangular tail points directly to the side of his face."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "at the seated man's tie knot just below his chin",
+      "lands_on": "near_head",
+      "person_at_tip": "Nick Carraway",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.9,
+      "evidence": "The balloon 'You will. You will if you stay in the East.' has a tail that angles up toward the seated man's upper chest right under his chin, clearly indicating him."
+    }
+  ]
+}

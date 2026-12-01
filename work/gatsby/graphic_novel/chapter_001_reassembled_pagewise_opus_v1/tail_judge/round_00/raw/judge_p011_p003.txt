@@ -1,0 +1,28 @@
+{
+  "page_number": 11,
+  "panel_number": 3,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "just left of the woman in the doorway’s chin, at her neckline",
+      "lands_on": "near_head",
+      "person_at_tip": "Daisy Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.77,
+      "evidence": "The upper balloon’s tail angles rightward into the lit doorway and ends beside the left figure’s face (Daisy)."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "on the man in the doorway’s right side, touching his jacket near the waist",
+      "lands_on": "torso",
+      "person_at_tip": "Tom Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.69,
+      "evidence": "The lower balloon has a long tail pointing up-right and terminating on the right figure’s torso (Tom), clearly distinguishing him from Daisy."
+    }
+  ]
+}

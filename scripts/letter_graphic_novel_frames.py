@@ -95,6 +95,94 @@ def _cap_tail_length(
     return (round(ax + dx * scale), round(ay + dy * scale))
 
 
+def _cubic_curve(
+    start: tuple[int, int],
+    control_1: tuple[float, float],
+    control_2: tuple[float, float],
+    end: tuple[int, int],
+    *,
+    steps: int = 14,
+) -> list[tuple[int, int]]:
+    """Sample a cubic Bezier for Pillow's polygon and line primitives."""
+    points: list[tuple[int, int]] = []
+    for index in range(steps + 1):
+        t = index / steps
+        inverse = 1.0 - t
+        x = (
+            inverse**3 * start[0]
+            + 3 * inverse**2 * t * control_1[0]
+            + 3 * inverse * t**2 * control_2[0]
+            + t**3 * end[0]
+        )
+        y = (
+            inverse**3 * start[1]
+            + 3 * inverse**2 * t * control_1[1]
+            + 3 * inverse * t**2 * control_2[1]
+            + t**3 * end[1]
+        )
+        point = (round(x), round(y))
+        if not points or point != points[-1]:
+            points.append(point)
+    return points
+
+
+def _speech_tail_curves(
+    corner_a: tuple[int, int],
+    corner_b: tuple[int, int],
+    tip: tuple[int, int],
+) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """Build the two tapered, slightly curved sides of a comic speech tail.
+
+    A filled triangle has three rigid edges and reads as an arrow or a pennant.
+    A lettered-comics tail is a continuation of the balloon contour: it leaves
+    the base broadly, narrows progressively, bends a little, and closes at a
+    sharp point.  Pillow has no path API, so the renderer samples two cubic
+    Beziers and uses those samples both for the fill and for the two visible
+    outline strokes.  Deliberately omitting a stroke across the base is what
+    makes the tail and balloon one silhouette.
+    """
+    center_x = (corner_a[0] + corner_b[0]) / 2
+    center_y = (corner_a[1] + corner_b[1]) / 2
+    dx = tip[0] - center_x
+    dy = tip[1] - center_y
+    length = math.hypot(dx, dy)
+    if length < 1:
+        return [corner_a, tip], [corner_b, tip]
+
+    ux, uy = dx / length, dy / length
+    base_dx = corner_b[0] - corner_a[0]
+    base_dy = corner_b[1] - corner_a[1]
+    base_length = max(1.0, math.hypot(base_dx, base_dy))
+    bx, by = base_dx / base_length, base_dy / base_length
+
+    # Both sides share a small sideways bias, giving the tail a quiet curve
+    # rather than the mechanically straight sides of a triangle.  The two
+    # sides use different control distances so the result does not look like a
+    # vector cone even though it remains deterministic.
+    bend = min(base_length * 0.22, length * 0.075)
+    bend_x, bend_y = bx * bend, by * bend
+    control_a_1 = (
+        corner_a[0] + ux * length * 0.28,
+        corner_a[1] + uy * length * 0.28,
+    )
+    control_a_2 = (
+        tip[0] - ux * length * 0.34 + bend_x,
+        tip[1] - uy * length * 0.34 + bend_y,
+    )
+    control_b_1 = (
+        corner_b[0] + ux * length * 0.18,
+        corner_b[1] + uy * length * 0.18,
+    )
+    control_b_2 = (
+        tip[0] - ux * length * 0.43 + bend_x,
+        tip[1] - uy * length * 0.43 + bend_y,
+    )
+    return (
+        _cubic_curve(corner_a, control_a_1, control_a_2, tip),
+        _cubic_curve(corner_b, control_b_1, control_b_2, tip),
+    )
+
+
 def _attach_side(
     tail_point: tuple[int, int],
     x: int,
@@ -678,26 +766,28 @@ def _draw_speech_balloon(
             r = max(4, round(radius * radius_scale * 0.35))
             odraw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill, outline=outline)
     else:
-        # A comic tail is part of the balloon's silhouette, not a spike stuck to
-        # it. Drawing the two shapes separately left the balloon's own outline
-        # running across the tail's base, which reads as a cone resting on a
-        # box. The base is widened to roughly an eighth of the balloon and the
-        # seam between them is painted out below.
+        # A comic tail is part of the balloon's silhouette. Its base occupies
+        # only about an eighth of the edge, then two independently curved sides
+        # taper into the speaker point. The old polygon used twice the stated
+        # base value (26--36% of the edge) and read as a broad white pennant.
         if attach_side in {"left", "right"}:
-            base = max(tail_pad, round(box_h * 0.18))
+            base = max(round(tail_pad * 0.75), round(box_h * 0.07))
             attach_y = max(y + base + 2, min(attach_y, y + box_h - base - 2))
             corner_a = (attach_x, attach_y - base)
             corner_b = (attach_x, attach_y + base)
         else:
-            base = max(tail_pad, round(box_w * 0.13))
+            base = max(round(tail_pad * 0.75), round(box_w * 0.06))
             attach_x = max(x + base + 2, min(attach_x, x + box_w - base - 2))
             corner_a = (attach_x - base, attach_y)
             corner_b = (attach_x + base, attach_y)
         stroke = max(3, round(3 * scale))
-        odraw.polygon([corner_a, corner_b, tail_point], fill=fill, outline=outline, width=stroke)
-        # Erase the balloon border between the tail's base corners so the two
-        # shapes read as one continuous outline.
-        odraw.line([corner_a, corner_b], fill=fill, width=round(stroke * 1.8))
+        curve_a, curve_b = _speech_tail_curves(corner_a, corner_b, tail_point)
+        odraw.polygon(curve_a + list(reversed(curve_b)), fill=fill)
+        odraw.line(curve_a, fill=outline, width=stroke, joint="curve")
+        odraw.line(curve_b, fill=outline, width=stroke, joint="curve")
+        # Paint through the balloon outline at the base. There is intentionally
+        # no dark base stroke: the side strokes continue the outer contour.
+        odraw.line([corner_a, corner_b], fill=fill, width=max(stroke + 2, round(stroke * 2.0)))
     image.alpha_composite(overlay)
 
     draw = ImageDraw.Draw(image)

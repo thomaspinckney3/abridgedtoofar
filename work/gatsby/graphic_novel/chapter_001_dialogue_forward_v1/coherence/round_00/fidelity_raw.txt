@@ -1,0 +1,53 @@
+I need to check each invented/dramatized line carefully against the source.
+
+**Scene 3 — Finnish Housekeeper's line**
+The source says the Finnish woman "muttered Finnish wisdom to herself over the electric stove" — she is not described as speaking to Nick about the bungalow's rent or her duties. But the bigger issue: the source says a *young man at the office* found the house at eighty a month, not the Finnish housekeeper. Having the housekeeper announce "Weather-beaten bungalow. Eighty a month. I make your bed, cook breakfast" is a narrated_exposition problem (no conversational reason), but the eighty-a-month fact and house description are Nick's narration, not something the housekeeper would know to announce. However, this is also an event_invention issue — in the source, the housekeeper never speaks to Nick about the bungalow arrangement. But let me apply the gate test carefully: a reader would note this is awkward narration-in-costume, but it's borderline defensible as compression. The more pressing issue is that the eighty-a-month detail and bungalow description belong to Nick's narration, delivered here through a character who has no reason to say it to Nick — it's narration in costume.
+
+**Scene 5 — Finnish Housekeeper's line**
+"Across the bay, East Egg's white palaces glitter." This is Nick's narratorial observation (from Nick's own prose narration) placed in the mouth of the Finnish housekeeper. The source gives no indication the housekeeper ever makes such an observation. This is narration in costume, misattributed to a character who has no reason to say it and who the source never depicts commenting on East Egg. A source-familiar reader would flinch — this is Nick's lyrical perception, not something the housekeeper says.
+
+**Scene 8 — Jordan Baker's line sequence**
+In the source, Jordan's "You must know Gatsby" comes *after* a prior exchange where Jordan first says "You live in West Egg — I know somebody there," Nick says "I don't know a single—", and then Jordan says "You must know Gatsby." The script collapses this into Jordan saying both "You live in West Egg" and "You must know Gatsby" directly, omitting Nick's "I don't know a single—" middle beat. This is licensed compression, not a fidelity failure.
+
+**Scene 13 — Nick says "Good night, old sport—"**
+"Old sport" is Gatsby's signature phrase — the source establishes it as Gatsby's verbal tic/signature expression. Nick saying it is a voice_error. A source-familiar reader would immediately flinch, as "old sport" is so firmly Gatsby's phrase that it cannot be placed in Nick's mouth without misattributing a character-defining verbal signature.
+
+**Scene 10 — staging mismatch**
+In the source, the scene where Jordan tells Nick about Tom's woman happens on the porch after dinner, *after* Nick has come around with Daisy. The script places it mid-dinner, before Tom and Daisy return to the table. But looking more carefully: in the source, this conversation happens *during* dinner when Tom goes inside for the phone call, and Nick and Jordan are left momentarily. The script's staging ("Deep porch gloom") is wrong — the source has this at the dinner table on the porch, not in deep porch gloom. But this staging note doesn't generate a spoken-line fidelity failure, and staging compression is licensed.
+
+**Scene 8 — Nick's invented line "A small firm downtown"**
+In the source, Nick says "I told him" (the firm's name is not given). The invented line "A small firm downtown" is plausible and does connective work. Not a finding.
+
+**Scene 6 — Nick's dramatized line**
+"We were in the same senior society at New Haven." This is Nick's internal narration in the source, not something Nick would say aloud to Tom, who already knows this. This is narrated_exposition — Nick telling Tom something Tom self-evidently already knows, with no conversational addressee reason.
+
+```json
+{
+  "findings": [
+    {
+      "valid": true,
+      "class": "narrated_exposition",
+      "scene_id": 5,
+      "passage": "Finnish Housekeeper: Across the bay, East Egg's white palaces glitter.",
+      "source_has": "This is Nick's own lyrical narratorial observation; the Finnish housekeeper is never depicted speaking about East Egg or making any such observation.",
+      "gate_test_answer": "A source-familiar reader would flinch: Nick's poetic perception of East Egg is placed in the mouth of a background character who has no conversational reason to describe the view to a person who can see it."
+    },
+    {
+      "valid": true,
+      "class": "narrated_exposition",
+      "scene_id": 6,
+      "passage": "Nick Carraway: We were in the same senior society at New Haven.",
+      "source_has": "This is Nick's interior narration about his prior relationship with Tom; Nick would not announce this fact aloud to Tom, who already knows it and is standing right there.",
+      "gate_test_answer": "A source-familiar reader would flinch: Nick is reciting his own backstory narration at Tom, who self-evidently shares the memory, making it narration in costume with no plausible conversational function."
+    },
+    {
+      "valid": true,
+      "class": "voice_error",
+      "scene_id": 13,
+      "passage": "Nick Carraway [invented]: Good night, old sport—",
+      "source_has": "'Old sport' is Gatsby's exclusive signature phrase throughout the source; Nick never uses it, and the source does not depict Nick addressing Gatsby at all in this scene.",
+      "gate_test_answer": "A source-familiar reader would immediately flinch: 'old sport' is so firmly established as Gatsby's verbal signature that placing it in Nick's mouth is a clear misattribution of a character-defining phrase."
+    }
+  ]
+}
+```

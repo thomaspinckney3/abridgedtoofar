@@ -1,0 +1,144 @@
+{
+  "scenes": [
+    {
+      "scene_id": 3,
+      "location": "West Egg bungalow kitchen",
+      "time": "a few weeks later, morning",
+      "present": [
+        "Nick Carraway",
+        "Finnish Housekeeper"
+      ],
+      "goal": "Show Nick settled alone in a cheap bungalow with a housekeeper",
+      "staging_notes": "Weather-beaten bungalow; electric stove; muttered Finnish proverbs; an old Dodge outside; a small dog slipping out the door",
+      "captions": [
+        {
+          "purpose": "voice",
+          "text": "A weather-beaten bungalow. Eighty a month."
+        }
+      ],
+      "exchange": [
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "My housemate got ordered to Washington. So it’s just me.",
+          "purpose": "revelation",
+          "grounding": "dramatized",
+          "source_note": "“the firm ordered him to Washington, and I went out to the country alone.”"
+        },
+        {
+          "speaker": "Finnish Housekeeper",
+          "kind": "speech",
+          "text": "Hyvä on. Aamu tuo neuvon.",
+          "purpose": "mutter",
+          "grounding": "invented",
+          "source_note": "“a Finnish woman… muttered Finnish wisdom to herself over the electric stove.”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "Thanks for breakfast. I’ll try to feel at home here.",
+          "purpose": "promise",
+          "grounding": "invented",
+          "source_note": ""
+        }
+      ]
+    },
+    {
+      "scene_id": 10,
+      "location": "Shadowed porch, just off the dining table",
+      "time": "immediately after the phone interruption",
+      "present": [
+        "Nick Carraway",
+        "Jordan Baker"
+      ],
+      "goal": "Reveal Tom’s New York affair",
+      "staging_notes": "Deep porch gloom; Jordan leans forward to listen; subdued murmur from inside; a warning “Sh!”",
+      "captions": [],
+      "exchange": [
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "This Mr. Gatsby you spoke of is my neighbor—",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“This Mr. Gatsby you spoke of is my neighbour—”"
+        },
+        {
+          "speaker": "Jordan Baker",
+          "kind": "speech",
+          "text": "Sh! I want to hear what happens.",
+          "purpose": "demand",
+          "grounding": "quote",
+          "source_note": "“Sh!… I want to hear what happens.”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "Is something happening?",
+          "purpose": "question",
+          "grounding": "quote",
+          "source_note": "“Is something happening?”"
+        },
+        {
+          "speaker": "Jordan Baker",
+          "kind": "speech",
+          "text": "You don’t know? Tom’s got some woman in New York.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“You mean to say you don’t know?… Tom’s got some woman in New York.”"
+        },
+        {
+          "speaker": "Jordan Baker",
+          "kind": "speech",
+          "text": "She might not telephone at dinner, don’t you think?",
+          "purpose": "accusation",
+          "grounding": "quote",
+          "source_note": "“She might have the decency not to telephone him at dinner time.”"
+        }
+      ]
+    },
+    {
+      "scene_id": 13,
+      "location": "Nick’s yard, West Egg shoreline",
+      "time": "late night",
+      "present": [
+        "Nick Carraway",
+        "Jay Gatsby"
+      ],
+      "goal": "Reveal Gatsby’s yearning and the green light across the bay",
+      "staging_notes": "Headlamps on dark drive; frogs’ chorus; a cat’s silhouette; Gatsby a distant figure; he stretches his arms toward the black water; single green light far away",
+      "captions": [
+        {
+          "purpose": "voice",
+          "text": "I could distinguish nothing but a single green light, far across the water."
+        }
+      ],
+      "exchange": [
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "My neighbor… Is that him?",
+          "purpose": "question",
+          "grounding": "dramatized",
+          "source_note": "“Something… suggested that it was Mr. Gatsby himself.”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "I could call to him.",
+          "purpose": "intention",
+          "grounding": "converted",
+          "source_note": "“I decided to call to him…”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "No. Let him be.",
+          "purpose": "decision",
+          "grounding": "dramatized",
+          "source_note": "“But I didn’t call to him… he was content to be alone.”"
+        }
+      ]
+    }
+  ]
+}

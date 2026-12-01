@@ -1,0 +1,37 @@
+{
+  "page_number": 10,
+  "anchors": [
+    {
+      "panel_number": 4,
+      "text_index": 1,
+      "kind": "speech",
+      "speaker": "Daisy",
+      "text": "Come over often, Nick—I'll fling you together.",
+      "visible": true,
+      "confidence": 0.87,
+      "mouth_point": {"x": 642, "y": 820},
+      "mouth_point_ratio": {"x": 0.5573, "y": 0.5345},
+      "tail_target_point": {"x": 621, "y": 844},
+      "tail_target_point_ratio": {"x": 0.5391, "y": 0.5495},
+      "face_box": {"x1": 598, "y1": 730, "x2": 690, "y2": 885},
+      "evidence": "Blonde woman center-left linking her arm with the man in the tan suit; her face is between x≈0.52–0.60 and y≈0.47–0.58 on the grid.",
+      "reason": "Speaker region is left; mouth located on her visible profile. Tail target is nudged down-left toward the bottom-left balloon zone at the edge of the lower face."
+    },
+    {
+      "panel_number": 4,
+      "text_index": 2,
+      "kind": "speech",
+      "speaker": "Jordan",
+      "text": "Good night! I haven't heard a word.",
+      "visible": true,
+      "confidence": 0.90,
+      "mouth_point": {"x": 963, "y": 756},
+      "mouth_point_ratio": {"x": 0.8359, "y": 0.4922},
+      "tail_target_point": {"x": 983, "y": 778},
+      "tail_target_point_ratio": {"x": 0.8533, "y": 0.5065},
+      "face_box": {"x1": 928, "y1": 670, "x2": 1008, "y2": 830},
+      "evidence": "Woman on the right standing on the staircase, turned toward the group; head located around x≈0.81–0.87 and y≈0.44–0.54.",
+      "reason": "Speaker region is right; mouth identified on her left-facing profile. Tail target offset slightly down-right toward the bottom-right balloon zone, just outside the lips/chin line."
+    }
+  ]
+}

@@ -16,6 +16,8 @@ of the text boxes.
 
 from __future__ import annotations
 
+import math
+
 from PIL import Image
 
 from scripts.compose_graphic_panel_page import _staged_mouth_ratio
@@ -23,6 +25,7 @@ from scripts.letter_graphic_novel_frames import (
     _anchor_outside_balloon,
     _attach_side,
     _draw_speech_balloon,
+    _speech_tail_curves,
 )
 from scripts.letter_graphic_novel_pages import Box
 
@@ -167,6 +170,40 @@ class TestTailLengthCap:
         from scripts.letter_graphic_novel_frames import _cap_tail_length
 
         assert _cap_tail_length((100, 100), (100, 100), max_length=50) == (100, 100)
+
+
+class TestSpeechTailShape:
+    """Speech tails taper on curved sides instead of drawing a rigid triangle."""
+
+    def test_both_contours_join_the_balloon_to_one_sharp_tip(self):
+        curve_a, curve_b = _speech_tail_curves((80, 100), (120, 100), (165, 230))
+
+        assert curve_a[0] == (80, 100)
+        assert curve_b[0] == (120, 100)
+        assert curve_a[-1] == curve_b[-1] == (165, 230)
+
+    def test_the_sides_are_curves_not_the_edges_of_a_triangle(self):
+        start = (80, 100)
+        tip = (165, 230)
+        curve_a, _ = _speech_tail_curves(start, (120, 100), tip)
+
+        # A point lies on the old straight triangle edge when this cross product
+        # is zero. At least one sampled point must bow away from that edge.
+        dx, dy = tip[0] - start[0], tip[1] - start[1]
+        assert any(
+            dx * (point[1] - start[1]) - dy * (point[0] - start[0]) != 0
+            for point in curve_a[1:-1]
+        )
+
+    def test_the_tail_narrows_toward_the_tip(self):
+        curve_a, curve_b = _speech_tail_curves((80, 100), (120, 100), (165, 230))
+
+        widths = []
+        for fraction in (0.25, 0.50, 0.75):
+            a = curve_a[round((len(curve_a) - 1) * fraction)]
+            b = curve_b[round((len(curve_b) - 1) * fraction)]
+            widths.append(math.dist(a, b))
+        assert widths[0] > widths[1] > widths[2]
 
 
 class TestAttachSide:

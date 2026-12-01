@@ -111,10 +111,18 @@ rectangle.
 
 ### Balloon tails
 
-A tail is aimed at one of three things, in falling order of confidence:
+> **Current project decision (2026-08-13): automatic mouth-targeted tails are
+> abandoned.** The anchor hierarchy below documents the attempted system, not a
+> reliable production contract. Vision confidence and `anchor_source:
+> detection` did not establish that the selected point was the correct visible
+> speaker's mouth. The proposed replacement is tail-less, near-speaker balloons;
+> it has not yet been implemented as the default.
 
-1. **A detected anchor** — `graphic_speaker_anchor` looks at the art that came
-   back and finds the speaker's mouth. Best, but costs a vision call per panel.
+A tail was intended to use one of three targets, in falling order of confidence:
+
+1. **A detected anchor** — `graphic_speaker_anchor` looks at the returned art
+   and attempts to find the speaker's mouth. Intended to be best, but proved
+   unreliable and costs a vision call per panel.
 2. **The layout's staged mouth** — `thumbnail_layout.figures[].mouth_point`,
    where the layout put the figure and what the art prompt asked for.
 3. **A fixed fraction of the panel** — `ANCHOR_Y["mouth"]`, 0.34. A guess.
@@ -130,6 +138,12 @@ Whatever the source, the anchor is projected outside the balloon before an
 attach side is chosen (`_anchor_outside_balloon`). A tail that points inward is
 never correct, and a balloon tall enough to cover its own anchor is easy to
 write and hard to notice.
+
+The speech tail is part of the balloon silhouette, not a separate triangle.
+Its base occupies roughly an eighth of the chosen edge, the balloon outline is
+open across that base, and two sampled Bezier contours taper to the anchor. This
+keeps the shape legible as hand-lettered comics rather than a rigid arrow or a
+white pennant laid over the art. Thought balloons remain a trail of circles.
 
 ### Reading order
 

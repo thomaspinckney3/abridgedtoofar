@@ -1,0 +1,28 @@
+{
+  "page_number": 11,
+  "panel_number": 3,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "on the left woman's light dress at her mid‑torso inside the doorway",
+      "lands_on": "torso",
+      "person_at_tip": "Daisy Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.74,
+      "evidence": "Lower balloon’s tail exits to the right and ends on the left member of the couple in the doorway (Daisy), consistent with her being the left-side speaker."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "on the right man's jacket near his waist as he stands in the doorway",
+      "lands_on": "torso",
+      "person_at_tip": "Tom Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.85,
+      "evidence": "Upper balloon’s short angular tail points rightward directly onto the right figure’s torso (Tom), clearly distinguishing him from Daisy on his left."
+    }
+  ]
+}

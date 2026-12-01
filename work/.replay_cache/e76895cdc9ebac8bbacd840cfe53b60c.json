@@ -1,0 +1,51 @@
+{
+  "ts": "2026-08-13T15:30:02",
+  "key": "e76895cdc9ebac8bbacd840cfe53b60c",
+  "model": "openai:gpt-5",
+  "source_fingerprint": {
+    "version": 1,
+    "group": "scene_repair",
+    "hash": "efe468164e36e6b6e1a6b7e332d1c366",
+    "files": [
+      {
+        "path": "forage/artifacts.py",
+        "sha256": "cd92df075d374e276f0429975079910b49a324ca12414f3e701ecc294d5bb46b",
+        "missing": false
+      },
+      {
+        "path": "forage/chapter_split.py",
+        "sha256": "5b5f72795535bed8b5c22cb53a8e0c5f04612976a761b2093ab86abb092eeb11",
+        "missing": false
+      },
+      {
+        "path": "forage/epub_reader.py",
+        "sha256": "d620e0a0bfc305633f79d79d1893b28d67771866a27503bee51e71b20736916e",
+        "missing": false
+      },
+      {
+        "path": "forage/llm.py",
+        "sha256": "a725c6ef45a63a59ce7da1ca9a92bd1487feae62b5c1ddebf19e80dc665d7fa9",
+        "missing": false
+      },
+      {
+        "path": "forage/prompts.py",
+        "sha256": "795198ca2ccbe0f676a9dceaf868a560b7aa9be2e13434518cf19c4efef8493a",
+        "missing": false
+      },
+      {
+        "path": "forage/source_fingerprint.py",
+        "sha256": "95330425d5f6618a1f820d37c9e3c14b8b4cb4c6dcf1485cf99ccd41cfe0ed25",
+        "missing": false
+      }
+    ]
+  },
+  "response": {
+    "text": "{\n  \"scenes\": [\n    {\n      \"scene_id\": 3,\n      \"location\": \"West Egg bungalow kitchen\",\n      \"time\": \"a few weeks later, morning\",\n      \"present\": [\n        \"Nick Carraway\",\n        \"Finnish Housekeeper\"\n      ],\n      \"goal\": \"Show Nick settled alone in a cheap bungalow with a housekeeper\",\n      \"staging_notes\": \"Weather-beaten bungalow; electric stove; muttered Finnish proverbs; an old Dodge outside; a small dog slipping out the door\",\n      \"captions\": [\n        {\n          \"purpose\": \"voice\",\n          \"text\": \"A weather-beaten bungalow. Eighty a month.\"\n        }\n      ],\n      \"exchange\": [\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"My housemate got ordered to Washington. So it\u2019s just me.\",\n          \"purpose\": \"revelation\",\n          \"grounding\": \"dramatized\",\n          \"source_note\": \"\u201cthe firm ordered him to Washington, and I went out to the country alone.\u201d\"\n        },\n        {\n          \"speaker\": \"Finnish Housekeeper\",\n          \"kind\": \"speech\",\n          \"text\": \"Hyv\u00e4 on. Aamu tuo neuvon.\",\n          \"purpose\": \"mutter\",\n          \"grounding\": \"invented\",\n          \"source_note\": \"\u201ca Finnish woman\u2026 muttered Finnish wisdom to herself over the electric stove.\u201d\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"Thanks for breakfast. I\u2019ll try to feel at home here.\",\n          \"purpose\": \"promise\",\n          \"grounding\": \"invented\",\n          \"source_note\": \"\"\n        }\n      ]\n    },\n    {\n      \"scene_id\": 10,\n      \"location\": \"Shadowed porch, just off the dining table\",\n      \"time\": \"immediately after the phone interruption\",\n      \"present\": [\n        \"Nick Carraway\",\n        \"Jordan Baker\"\n      ],\n      \"goal\": \"Reveal Tom\u2019s New York affair\",\n      \"staging_notes\": \"Deep porch gloom; Jordan leans forward to listen; subdued murmur from inside; a warning \u201cSh!\u201d\",\n      \"captions\": [],\n      \"exchange\": [\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"This Mr. Gatsby you spoke of is my neighbor\u2014\",\n          \"purpose\": \"revelation\",\n          \"grounding\": \"quote\",\n          \"source_note\": \"\u201cThis Mr. Gatsby you spoke of is my neighbour\u2014\u201d\"\n        },\n        {\n          \"speaker\": \"Jordan Baker\",\n          \"kind\": \"speech\",\n          \"text\": \"Sh! I want to hear what happens.\",\n          \"purpose\": \"demand\",\n          \"grounding\": \"quote\",\n          \"source_note\": \"\u201cSh!\u2026 I want to hear what happens.\u201d\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"Is something happening?\",\n          \"purpose\": \"question\",\n          \"grounding\": \"quote\",\n          \"source_note\": \"\u201cIs something happening?\u201d\"\n        },\n        {\n          \"speaker\": \"Jordan Baker\",\n          \"kind\": \"speech\",\n          \"text\": \"You don\u2019t know? Tom\u2019s got some woman in New York.\",\n          \"purpose\": \"revelation\",\n          \"grounding\": \"quote\",\n          \"source_note\": \"\u201cYou mean to say you don\u2019t know?\u2026 Tom\u2019s got some woman in New York.\u201d\"\n        },\n        {\n          \"speaker\": \"Jordan Baker\",\n          \"kind\": \"speech\",\n          \"text\": \"She might not telephone at dinner, don\u2019t you think?\",\n          \"purpose\": \"accusation\",\n          \"grounding\": \"quote\",\n          \"source_note\": \"\u201cShe might have the decency not to telephone him at dinner time.\u201d\"\n        }\n      ]\n    },\n    {\n      \"scene_id\": 13,\n      \"location\": \"Nick\u2019s yard, West Egg shoreline\",\n      \"time\": \"late night\",\n      \"present\": [\n        \"Nick Carraway\",\n        \"Jay Gatsby\"\n      ],\n      \"goal\": \"Reveal Gatsby\u2019s yearning and the green light across the bay\",\n      \"staging_notes\": \"Headlamps on dark drive; frogs\u2019 chorus; a cat\u2019s silhouette; Gatsby a distant figure; he stretches his arms toward the black water; single green light far away\",\n      \"captions\": [\n        {\n          \"purpose\": \"voice\",\n          \"text\": \"I could distinguish nothing but a single green light, far across the water.\"\n        }\n      ],\n      \"exchange\": [\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"My neighbor\u2026 Is that him?\",\n          \"purpose\": \"question\",\n          \"grounding\": \"dramatized\",\n          \"source_note\": \"\u201cSomething\u2026 suggested that it was Mr. Gatsby himself.\u201d\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"I could call to him.\",\n          \"purpose\": \"intention\",\n          \"grounding\": \"converted\",\n          \"source_note\": \"\u201cI decided to call to him\u2026\u201d\"\n        },\n        {\n          \"speaker\": \"Nick Carraway\",\n          \"kind\": \"speech\",\n          \"text\": \"No. Let him be.\",\n          \"purpose\": \"decision\",\n          \"grounding\": \"dramatized\",\n          \"source_note\": \"\u201cBut I didn\u2019t call to him\u2026 he was content to be alone.\u201d\"\n        }\n      ]\n    }\n  ]\n}",
+    "input_tokens": 15656,
+    "output_tokens": 4932,
+    "cache_read_tokens": null,
+    "cache_write_tokens": null,
+    "duration_s": 47.36101031303406,
+    "stop_reason": "stop"
+  }
+}

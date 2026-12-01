@@ -1,0 +1,28 @@
+{
+  "page_number": 11,
+  "panel_number": 1,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "at the standing man's mouth on the left (Tom), beside his cheek",
+      "lands_on": "face",
+      "person_at_tip": "Tom Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.9,
+      "evidence": "The balloon on the right-center has a tail that angles left and ends directly at Tom’s mouth/jaw area."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "just below the seated woman's chin on the right (Daisy), on her neckline",
+      "lands_on": "near_head",
+      "person_at_tip": "Daisy Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.84,
+      "evidence": "The lower balloon’s tail points up-left to Daisy and terminates just beneath her chin, clearly indicating her."
+    }
+  ]
+}

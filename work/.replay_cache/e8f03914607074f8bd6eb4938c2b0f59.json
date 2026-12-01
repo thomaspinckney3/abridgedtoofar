@@ -1,0 +1,51 @@
+{
+  "ts": "2026-08-13T15:29:15",
+  "key": "e8f03914607074f8bd6eb4938c2b0f59",
+  "model": "anthropic:claude-sonnet-4-6",
+  "source_fingerprint": {
+    "version": 1,
+    "group": "scene_fidelity_critic",
+    "hash": "20298e32c653158c5dceff916847a1aa",
+    "files": [
+      {
+        "path": "forage/artifacts.py",
+        "sha256": "cd92df075d374e276f0429975079910b49a324ca12414f3e701ecc294d5bb46b",
+        "missing": false
+      },
+      {
+        "path": "forage/chapter_split.py",
+        "sha256": "5b5f72795535bed8b5c22cb53a8e0c5f04612976a761b2093ab86abb092eeb11",
+        "missing": false
+      },
+      {
+        "path": "forage/epub_reader.py",
+        "sha256": "d620e0a0bfc305633f79d79d1893b28d67771866a27503bee51e71b20736916e",
+        "missing": false
+      },
+      {
+        "path": "forage/llm.py",
+        "sha256": "a725c6ef45a63a59ce7da1ca9a92bd1487feae62b5c1ddebf19e80dc665d7fa9",
+        "missing": false
+      },
+      {
+        "path": "forage/prompts.py",
+        "sha256": "795198ca2ccbe0f676a9dceaf868a560b7aa9be2e13434518cf19c4efef8493a",
+        "missing": false
+      },
+      {
+        "path": "forage/source_fingerprint.py",
+        "sha256": "95330425d5f6618a1f820d37c9e3c14b8b4cb4c6dcf1485cf99ccd41cfe0ed25",
+        "missing": false
+      }
+    ]
+  },
+  "response": {
+    "text": "I'll work through each annotated line carefully against the source, applying the gate test rigorously.\n\n**Scene 3**: The Finnish Housekeeper says \"Weather-beaten bungalow. Eighty a month. I make your bed, cook breakfast.\" This is narrated_exposition \u2014 the housekeeper is describing her own domestic situation to the person who hired her and lives there. No person would recite these facts aloud in that situation; the addressee already knows all of it. But more importantly, in the source the bungalow and the eighty-a-month figure belong entirely to Nick's narration about the arrangement with his would-be housemate and the firm's decision \u2014 the Finnish woman has no knowledge of or role in the rental price or the \"weather-beaten cardboard bungalow\" description. This is narrated exposition put in a character's mouth who has no reason to say it and, in the source, never says anything coherent at all (she \"muttered Finnish wisdom to herself\").\n\n**Scene 8**: The script collapses Jordan's remarks. In the source, Jordan says \"You live in West Egg. I know somebody there.\" Nick replies \"I don't know a single\u2014\" and Jordan interrupts: \"You must know Gatsby.\" Then Daisy demands \"What Gatsby?\" and dinner is announced before Nick can answer. In the script Jordan says \"You live in West Egg. You must know Gatsby.\" \u2014 compressing the exchange, which is licensed compression. But the \"I know somebody there\" beat (which prompts \"I don't know a single\u2014\") is simply dropped, and that's lossy but licensed.\n\n**Scene 9**: The line \"It couldn't be helped! It's very romantic outdoors.\" is Daisy's return from the telephone interruption. In the source these are two separate utterances separated by action: first \"It couldn't be helped!\" as she sits back down, and then later, after describing the nightingale, she says \"It's romantic, isn't it, Tom?\" The script merges them into one line attributed to Daisy, which is compression. However, the crucial event here is that the script places this line within Scene 9 (the dinner scene at the table), whereas in the source the phone interruption and Daisy's return happen at the dinner table and Tom's stables remark follows it \u2014 the staging note covers this. This is defensible compression.\n\n**Scene 10**: Nick says \"This Mr. Gatsby I mentioned is my neighbor\u2014\" The word \"mentioned\" implies Nick has previously spoken about Gatsby to Jordan during the dinner. But in the source, Nick had not mentioned Gatsby at all \u2014 it was Jordan who raised his name (\"You must know Gatsby\"), not Nick. Nick is the one being told about Gatsby, not the one mentioning him. This is a knowledge/voice problem: Nick is claiming authorship of introducing Gatsby into the conversation when in fact Jordan introduced the name.\n\n**Scene 13**: The caption reads \"I could distinguish nothing but a single green light, far across the water.\" In the source, Nick distinguishes \"nothing except a single green light, minute and far away, that might have been the end of a dock.\" The caption is accurate. Then Nick says \"Mr. Gatsby\u2014\" as a converted line, which in the source Nick considers calling to him but does not (\"I decided to call to him\u2026 But I didn't call to him\"). The script renders this as Nick actually beginning to call out (\"Mr. Gatsby\u2014\"), which the staging note then resolves with \"No. Let him be.\" But the source is explicit: Nick *does not* call to Gatsby. Making it appear Nick begins to call \u2014 even if he stops himself \u2014 invents an action (a spoken call toward Gatsby) the source explicitly says did not happen. The source says Nick \"decided to call to him\" but then \"didn't call to him\" because Gatsby gave a sudden intimation he wished to be alone. The dramatized line \"Mr. Gatsby\u2014\" as spoken dialogue implies Nick did begin to call out, which contradicts the source's clear statement that he did not.\n\n```json\n{\n  \"findings\": [\n    {\n      \"valid\": true,\n      \"class\": \"narrated_exposition\",\n      \"scene_id\": 3,\n      \"passage\": \"Finnish Housekeeper: Weather-beaten bungalow. Eighty a month. I make your bed, cook breakfast.\",\n      \"source_has\": \"The bungalow description and eighty-a-month rent are Nick's narration; the Finnish woman never speaks intelligibly \u2014 she 'muttered Finnish wisdom to herself' \u2014 and has no reason to recite housing facts to her employer who already knows them.\",\n      \"gate_test_answer\": \"A source-familiar reader would flinch: this is narration dressed as dialogue, spoken by a character the source depicts as incomprehensibly self-murmuring, to an addressee who already knows every fact being stated.\"\n    },\n    {\n      \"valid\": true,\n      \"class\": \"contradiction\",\n      \"scene_id\": 10,\n      \"passage\": \"Nick Carraway: This Mr. Gatsby I mentioned is my neighbor\u2014\",\n      \"source_has\": \"In the source it is Jordan Baker who first introduces Gatsby's name ('You must know Gatsby'), not Nick; Nick never mentions Gatsby \u2014 he is the recipient of the information, not the one who raised it.\",\n      \"gate_test_answer\": \"A source-familiar reader would flinch, because the source explicitly establishes that Nick had not mentioned Gatsby and it was Jordan who named him unprompted, making Nick's claim to have 'mentioned' him a direct contradiction of the scene's causal sequence.\"\n    },\n    {\n      \"valid\": true,\n      \"class\": \"contradiction\",\n      \"scene_id\": 13,\n      \"passage\": \"Nick Carraway [converted]: Mr. Gatsby\u2014\",\n      \"source_has\": \"The source explicitly states Nick 'decided to call to him' but 'didn't call to him' because Gatsby's manner indicated he wished to be alone; no spoken call occurs.\",\n      \"gate_test_answer\": \"A source-familiar reader would flinch because the source makes an unambiguous point of Nick choosing silence \u2014 rendering that silence as a half-uttered call inverts a deliberate authorial choice and invents a spoken action the source categorically says did not happen.\"\n    }\n  ]\n}\n```",
+    "input_tokens": 11580,
+    "output_tokens": 1448,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "duration_s": 36.70155596733093,
+    "stop_reason": "end_turn"
+  }
+}

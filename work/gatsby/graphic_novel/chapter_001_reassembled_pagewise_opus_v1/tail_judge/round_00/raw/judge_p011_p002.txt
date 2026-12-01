@@ -1,0 +1,28 @@
+{
+  "page_number": 11,
+  "panel_number": 2,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "just left of the seated blonde woman's mouth in the center",
+      "lands_on": "face",
+      "person_at_tip": "Daisy Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.93,
+      "evidence": "The balloon sits to the left of center and its short tail angles down-right, touching the speaking woman's cheek/mouth area."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "on the standing man's vest at mid-torso on the right",
+      "lands_on": "torso",
+      "person_at_tip": "Tom Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.88,
+      "evidence": "A long, sharp tail from the right-hand balloon points directly into the suit front of the man standing on the right."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "ts": "2026-08-13T15:52:09",
+  "key": "48f7eb4901fb91b8e267b3986f9f554b",
+  "model": "anthropic:claude-sonnet-4-6",
+  "source_fingerprint": {
+    "version": 1,
+    "group": "scene_fidelity_critic",
+    "hash": "20298e32c653158c5dceff916847a1aa",
+    "files": [
+      {
+        "path": "forage/artifacts.py",
+        "sha256": "cd92df075d374e276f0429975079910b49a324ca12414f3e701ecc294d5bb46b",
+        "missing": false
+      },
+      {
+        "path": "forage/chapter_split.py",
+        "sha256": "5b5f72795535bed8b5c22cb53a8e0c5f04612976a761b2093ab86abb092eeb11",
+        "missing": false
+      },
+      {
+        "path": "forage/epub_reader.py",
+        "sha256": "d620e0a0bfc305633f79d79d1893b28d67771866a27503bee51e71b20736916e",
+        "missing": false
+      },
+      {
+        "path": "forage/llm.py",
+        "sha256": "a725c6ef45a63a59ce7da1ca9a92bd1487feae62b5c1ddebf19e80dc665d7fa9",
+        "missing": false
+      },
+      {
+        "path": "forage/prompts.py",
+        "sha256": "795198ca2ccbe0f676a9dceaf868a560b7aa9be2e13434518cf19c4efef8493a",
+        "missing": false
+      },
+      {
+        "path": "forage/source_fingerprint.py",
+        "sha256": "95330425d5f6618a1f820d37c9e3c14b8b4cb4c6dcf1485cf99ccd41cfe0ed25",
+        "missing": false
+      }
+    ]
+  },
+  "response": {
+    "text": "I'll work through each scene carefully, checking invented and dramatized lines against the source.\n\n**Scene 1:** Nick's dramatized lines \"All right. I'll reserve my judgments\" and \"It keeps hope alive, doesn't it?\" \u2014 the second converts Nick's private reflection (\"Reserving judgements is a matter of infinite hope\") into a remark addressed to his father. However, it's borderline: it's slightly narration-in-costume but plausibly a son's verbal processing of his father's advice. The gate test: a reasonable adapter could defend it as connective invented dialogue. Not flagging.\n\n**Scene 5:** Nick tells the Finnish Housekeeper \"My neighbor's place is colossal. A gentleman named Gatsby lives there.\" This is narrated_exposition \u2014 Nick is telling the housekeeper (who lives there and can see the mansion) something she already knows, with no conversational reason. But more critically, in the source Nick explicitly says \"as I didn't know Mr. Gatsby\" \u2014 he only knows the name from the sign or common knowledge. The line itself doesn't violate that. The exposition problem is real though: Nick would have no reason to inform his housekeeper of her own neighborhood's landmarks. Still, this is mild and defensible as scene-setting dialogue. I'll scrutinize further.\n\n**Scene 10:** The staging note places this on the \"deep porch gloom\" \u2014 but in the source, the Jordan/Nick Gatsby conversation happens *inside* the drawing room, before dinner is announced (scene 8 territory), while the porch scene is where Nick and Daisy have their private conversation. The script has collapsed the Jordan-reveals-Tom's-affair scene onto the porch. But this is a reordering/compression question, not a line-level fidelity failure. Not flagging per instructions.\n\nMore importantly in Scene 10: Jordan's line \"Tom's got some woman in New York\" \u2014 in the source this is accurate. But the staging says \"Deep porch gloom; Jordan leans forward to listen\" \u2014 in the source, the porch is where Nick and Daisy talk privately, and the Jordan eavesdropping scene happens at the dinner table (Jordan leans forward from her place at table, the murmur coming from inside the house). This is staging compression, not a line error.\n\n**Scene 11:** \"Oh\u2014you're Jordan Baker\" is spoken by Nick. In the source, Nick's recognition of Jordan (\"Oh\u2014you're Jordan Baker\") occurs in the crimson room after dinner, when Daisy explains Jordan is playing in the tournament tomorrow. In the script this is correctly placed in scene 11. The source has Daisy say \"Jordan's going to play in the tournament tomorrow\" which prompts Nick's recognition \u2014 in the script this explanatory line is dropped and Nick just says \"Oh\u2014you're Jordan Baker\" without the prompt. This is compression, not a fidelity error.\n\n**Scene 9:** The butler's nose story and \"It couldn't be helped!\" \u2014 in the source, the phone interrupts the butler's nose story, Tom goes inside, returns, and Daisy says \"It couldn't be helped!\" The script sequences these correctly. However, the staging notes for scene 9 include \"It couldn't be helped!\" as part of the dinner sequence, and the phone-ring interruption (which is causally necessary for the Tom's-affair revelation in scene 10) is not explicitly staged or captioned. But the murmur from inside is noted in scene 10's staging. This seems adequately carried.\n\n**Scene 10:** Jordan's line: \"You don't know? Tom's got some woman in New York.\" In the source, Jordan says \"Tom's got some woman in New York\" \u2014 this is a direct quote correctly attributed. Fine.\n\n**Scene 13 caption:** \"I could distinguish nothing but a single green light, far across the water.\" The source says Nick \"distinguished nothing except a single green light, minute and far away, that might have been the end of a dock.\" The caption omits \"that might have been the end of a dock\" \u2014 that's lossy compression, licensed. But more critically: the caption presents this as Nick's observation, which is correct. No error.\n\n**Scene 5:** Nick's line \"I'm dining in East Egg. Daisy's my cousin. Tom I knew at Yale.\" \u2014 the source says Nick knew Tom \"in college\" and \"at New Haven.\" \"Yale\" is not mentioned by name in this connection in the source (though Nick did graduate from New Haven/Yale). Actually the source says \"I graduated from New Haven in 1915\" and \"Tom Buchanan... had been one of the most powerful ends that ever played football at New Haven.\" So Tom and Nick both went to New Haven (Yale). Calling it \"Yale\" is accurate. Fine.\n\n**Scene 9 \u2014 the \"You brute\" line:** Daisy's quoted line is \"You did it, Tom. You brute.\" The source has \"You did it, Tom... I know you didn't mean to, but you did do it. That's what I get for marrying a brute of a man, a great, big, hulking physical specimen of a\u2014\" The script truncates to \"You brute\" \u2014 this drops the word \"hulking\" which is needed to set up Tom's objection \"I hate that word 'hulking.'\" In the script, Tom then says \"I hate that word 'hulking,' even in kidding\" \u2014 but Daisy's preceding line as scripted (\"You brute\") does not contain the word \"hulking,\" making Tom's objection to a word that was never said. This is a **contradiction**: Tom objects to \"hulking\" but Daisy's line doesn't use it, yet Tom's quoted line specifically references it.\n\nThat's a genuine fidelity failure. Tom's quoted line (\"I hate that word 'hulking,' even in kidding\") presupposes Daisy said \"hulking,\" but the script's version of Daisy's line omits that word, making Tom's reaction causally incoherent.\n\n**Scene 2:** Nick's Father says \"Find rooms in the city. Practical first.\" In the source, the practical-rooms-in-the-city thought is Nick's own narration (\"The practical thing was to find rooms in the city\"), not something his father says. This converts Nick's interior narration into Father's spoken advice \u2014 it's narration in the father's mouth, and the father has no basis to say it (it's Nick's own reasoning about what's practical). But it's mild: a father financing a son going to the city might plausibly advise finding city rooms. Defensible adaptation. Not flagging.\n\n**Scene 3:** \"My housemate got ordered to Washington. So it's just me.\" \u2014 The source says \"at the last minute the firm ordered him to Washington.\" Nick saying \"my housemate got ordered to Washington\" is fine. This is accurate.\n\nNow let me verify the one solid finding (scene 9, hulking) and check for any plot_omission.\n\n**Plot omission check:** Is there a causally necessary fact for THIS chapter's story that's missing and that a later scene depends on? The green light's significance (as Daisy's dock) \u2014 the source doesn't actually name it as Daisy's dock here, just \"a single green light... that might have been the end of a dock.\" The caption preserves this. The engagement rumor (scene 12) is carried. Jordan Baker's identity is revealed in scene 11. Gatsby's identity as neighbor \u2014 Nick says \"This Mr. Gatsby you spoke of is my neighbour\" in scene 10, establishing it. The one thing: in the source, Nick *considers* calling to Gatsby because \"Miss Baker had mentioned him at dinner, and that would do for an introduction\" \u2014 this establishes that the Gatsby mention at dinner is Nick's only connection to him at this point. The script carries this through the Jordan/Gatsby exchange in scene 8. No plot_omission found beyond what's already covered.\n\nThe hulking finding stands as the one clear, repair-worthy error.\n\n```json\n{\n  \"findings\": [\n    {\n      \"valid\": true,\n      \"class\": \"contradiction\",\n      \"scene_id\": 9,\n      \"passage\": \"You did it, Tom. You brute.\",\n      \"source_has\": \"Daisy's line includes 'hulking' ('a great, big, hulking physical specimen of a\u2014'), which is the specific word Tom then objects to; without it his immediately following quoted line 'I hate that word hulking, even in kidding' has no antecedent in the script.\",\n      \"gate_test_answer\": \"A source-familiar reader would flinch because Tom's objection to the word 'hulking' becomes nonsensical when the script's version of Daisy's line omits that word entirely, breaking the causal logic the source depends on.\"\n    }\n  ]\n}\n```",
+    "input_tokens": 11698,
+    "output_tokens": 2010,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "duration_s": 50.56575608253479,
+    "stop_reason": "end_turn"
+  }
+}

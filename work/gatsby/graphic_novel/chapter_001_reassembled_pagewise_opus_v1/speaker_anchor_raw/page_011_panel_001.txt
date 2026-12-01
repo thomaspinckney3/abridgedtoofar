@@ -1,0 +1,37 @@
+{
+  "page_number": 11,
+  "anchors": [
+    {
+      "panel_number": 1,
+      "text_index": 1,
+      "kind": "speech",
+      "speaker": "Tom Buchanan",
+      "text": "They oughtn't to let her run around the country this way.",
+      "visible": true,
+      "confidence": 0.88,
+      "mouth_point": {"x": 335, "y": 555},
+      "mouth_point_ratio": {"x": 0.291, "y": 0.361},
+      "tail_target_point": {"x": 300, "y": 590},
+      "tail_target_point_ratio": {"x": 0.260, "y": 0.384},
+      "face_box": {"x1": 250, "y1": 370, "x2": 410, "y2": 645},
+      "evidence": "Left side standing man in suit; clear profile with visible lips around grid x≈0.29, y≈0.36.",
+      "reason": "Speaker region is left; mouth localized on the profile. Tail target offset down-left toward bottom-left balloon zone and just outside the lower face edge."
+    },
+    {
+      "panel_number": 1,
+      "text_index": 2,
+      "kind": "speech",
+      "speaker": "Daisy Buchanan",
+      "text": "Her family is one aunt about a thousand years old. Besides, Nick's going to look after her.",
+      "visible": true,
+      "confidence": 0.89,
+      "mouth_point": {"x": 820, "y": 960},
+      "mouth_point_ratio": {"x": 0.712, "y": 0.625},
+      "tail_target_point": {"x": 860, "y": 995},
+      "tail_target_point_ratio": {"x": 0.747, "y": 0.648},
+      "face_box": {"x1": 760, "y1": 860, "x2": 900, "y2": 1075},
+      "evidence": "Right side seated woman in white dress; head turned left with visible mouth around grid x≈0.71, y≈0.62.",
+      "reason": "Speaker region is right; mouth identified on her face. Tail target placed slightly down-right from lips toward bottom-right balloon zone, just outside the jawline."
+    }
+  ]
+}

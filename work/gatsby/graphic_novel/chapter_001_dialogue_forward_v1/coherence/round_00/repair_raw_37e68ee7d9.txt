@@ -1,0 +1,429 @@
+{
+  "scenes": [
+    {
+      "scene_id": 5,
+      "location": "Nick’s bungalow study, view of the bay",
+      "time": "early summer afternoon",
+      "present": [
+        "Nick Carraway",
+        "Finnish Housekeeper"
+      ],
+      "goal": "Set Nick’s summer intent and the Eggs’ geography; foreshadow Gatsby",
+      "staging_notes": "Dozen red-and-gold financial volumes like new money; two Eggs across a courtesy bay; Gatsby’s vast lawn beyond Nick’s fence",
+      "captions": [
+        {
+          "purpose": "voice",
+          "text": "Life was beginning over again with the summer."
+        },
+        {
+          "purpose": "voice",
+          "text": "Across the courtesy bay the white palaces of fashionable East Egg glittered."
+        }
+      ],
+      "exchange": [
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "I bought books on banking and securities. I’ll read them all.",
+          "purpose": "promise",
+          "grounding": "dramatized",
+          "source_note": "“I bought a dozen volumes on banking and credit and investment securities…”"
+        },
+        {
+          "speaker": "Finnish Housekeeper",
+          "kind": "speech",
+          "text": "West or East Egg?",
+          "purpose": "question",
+          "grounding": "invented",
+          "source_note": ""
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "West Egg—the less fashionable one.",
+          "purpose": "revelation",
+          "grounding": "converted",
+          "source_note": "“I lived at West Egg, the—well, the less fashionable of the two…”"
+        },
+        {
+          "speaker": "Finnish Housekeeper",
+          "kind": "speech",
+          "text": "Curtains open or closed? Salt air comes in.",
+          "purpose": "offer",
+          "grounding": "invented",
+          "source_note": ""
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "My neighbor’s place is colossal. A gentleman named Gatsby lives there.",
+          "purpose": "revelation",
+          "grounding": "dramatized",
+          "source_note": "“It was Gatsby’s mansion… inhabited by a gentleman of that name.”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "I’m dining in East Egg. Daisy’s my cousin. Tom I knew at Yale.",
+          "purpose": "revelation",
+          "grounding": "converted",
+          "source_note": "“Daisy was my second cousin… and I’d known Tom in college.”"
+        }
+      ]
+    },
+    {
+      "scene_id": 6,
+      "location": "Buchanan front porch, East Egg",
+      "time": "windy evening",
+      "present": [
+        "Nick Carraway",
+        "Tom Buchanan"
+      ],
+      "goal": "Introduce Tom’s dominance and the grandeur of the house",
+      "staging_notes": "Cheerful red-and-white Georgian Colonial; running lawn over sundials and burning gardens; Tom in riding clothes, legs apart",
+      "captions": [
+        {
+          "purpose": "transition",
+          "text": "East Egg, a windy evening. The summer’s history begins."
+        }
+      ],
+      "exchange": [
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "I’ve got a nice place here.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“I’ve got a nice place here,”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "It belonged to Demaine, the oil man.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“It belonged to Demaine, the oil man.”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "We’ll go inside.",
+          "purpose": "demand",
+          "grounding": "quote",
+          "source_note": "“We’ll go inside.”"
+        }
+      ]
+    },
+    {
+      "scene_id": 8,
+      "location": "Same room, pre-dinner",
+      "time": "continuous",
+      "present": [
+        "Nick Carraway",
+        "Tom Buchanan",
+        "Jordan Baker",
+        "Daisy Buchanan"
+      ],
+      "goal": "Establish Nick’s work; Tom’s dismissal; Jordan’s training; first mention of Gatsby",
+      "staging_notes": "Cocktails arrive from pantry; Jordan rises with cadet carriage; Tom prowls restlessly",
+      "captions": [],
+      "exchange": [
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "What you doing, Nick?",
+          "purpose": "question",
+          "grounding": "quote",
+          "source_note": "“What you doing, Nick?”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "I’m a bond man.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“I’m a bond man.”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "Who with?",
+          "purpose": "question",
+          "grounding": "quote",
+          "source_note": "“Who with?”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "(He gives the firm's name.)",
+          "purpose": "revelation",
+          "grounding": "converted",
+          "source_note": "“I told him.”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "Never heard of them.",
+          "purpose": "refusal",
+          "grounding": "quote",
+          "source_note": "“Never heard of them,”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "You will, if you stay in the East.",
+          "purpose": "promise",
+          "grounding": "quote",
+          "source_note": "“You will… You will if you stay in the East.”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "Oh, I’ll stay in the East. Don’t you worry.",
+          "purpose": "decision",
+          "grounding": "quote",
+          "source_note": "“Oh, I’ll stay in the East, don’t you worry,”"
+        },
+        {
+          "speaker": "Jordan Baker",
+          "kind": "speech",
+          "text": "Absolutely!",
+          "purpose": "decision",
+          "grounding": "quote",
+          "source_note": "At this point Miss Baker said: “Absolutely!”"
+        },
+        {
+          "speaker": "Jordan Baker",
+          "kind": "speech",
+          "text": "No, thanks. I’m absolutely in training.",
+          "purpose": "refusal",
+          "grounding": "quote",
+          "source_note": "“No, thanks… I’m absolutely in training.”"
+        },
+        {
+          "speaker": "Jordan Baker",
+          "kind": "speech",
+          "text": "You live in West Egg.",
+          "purpose": "observation",
+          "grounding": "quote",
+          "source_note": "“You live in West Egg,”"
+        },
+        {
+          "speaker": "Jordan Baker",
+          "kind": "speech",
+          "text": "I know somebody there.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“I know somebody there.”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "I don’t know a single—",
+          "purpose": "refusal",
+          "grounding": "quote",
+          "source_note": "“I don’t know a single—”"
+        },
+        {
+          "speaker": "Jordan Baker",
+          "kind": "speech",
+          "text": "You must know Gatsby.",
+          "purpose": "demand",
+          "grounding": "quote",
+          "source_note": "“You must know Gatsby.”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "Gatsby? What Gatsby?",
+          "purpose": "question",
+          "grounding": "quote",
+          "source_note": "“Gatsby?… What Gatsby?”"
+        }
+      ]
+    },
+    {
+      "scene_id": 9,
+      "location": "Rosy porch dining table",
+      "time": "twilight",
+      "present": [
+        "Nick Carraway",
+        "Daisy Buchanan",
+        "Tom Buchanan"
+      ],
+      "goal": "Dinner turns from play to strain: bruise, ‘hulking,’ and Tom’s rant",
+      "staging_notes": "Four candles flicker; Daisy snaps them out; bruised knuckle motif; dusk deepens beyond the veranda",
+      "captions": [],
+      "exchange": [
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "Why candles? In two weeks it’ll be the longest day.",
+          "purpose": "question",
+          "grounding": "quote",
+          "source_note": "“Why candles?… In two weeks it’ll be the longest day in the year.”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "Do you always watch for the longest day and then miss it?",
+          "purpose": "question",
+          "grounding": "quote",
+          "source_note": "“Do you always watch for the longest day… and then miss it?”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "Look! I hurt it.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“Look!… I hurt it.”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "You did it, Tom. You brute.",
+          "purpose": "accusation",
+          "grounding": "quote",
+          "source_note": "“You did it, Tom… That’s what I get for marrying a brute…”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "I hate that word ‘hulking,’ even in kidding.",
+          "purpose": "refusal",
+          "grounding": "quote",
+          "source_note": "“I hate that word ‘hulking,’ even in kidding.”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "Hulking.",
+          "purpose": "threat",
+          "grounding": "quote",
+          "source_note": "“Hulking,” insisted Daisy."
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "You make me feel uncivilized, Daisy.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“You make me feel uncivilized, Daisy,”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "Civilization’s going to pieces. I’ve gotten to be a pessimist.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“Civilization’s going to pieces… I’ve gotten to be a terrible pessimist…”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "Have you read The Rise of the Coloured Empires?",
+          "purpose": "question",
+          "grounding": "quote",
+          "source_note": "“Have you read The Rise of the Coloured Empires…?”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "Why, no.",
+          "purpose": "refusal",
+          "grounding": "quote",
+          "source_note": "“Why, no,”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "It’s been proved. We’re Nordics. We produced science and art.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“It’s all scientific… we’re Nordics… we’ve produced all the things…”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "Tom’s getting very profound.",
+          "purpose": "accusation",
+          "grounding": "quote",
+          "source_note": "“Tom’s getting very profound,”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "We’ve got to beat them down.",
+          "purpose": "threat",
+          "grounding": "quote",
+          "source_note": "“We’ve got to beat them down,” whispered Daisy…"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "I’ll tell you a family secret. It’s about the butler’s nose.",
+          "purpose": "offer",
+          "grounding": "quote",
+          "source_note": "“I’ll tell you a family secret… It’s about the butler’s nose.”"
+        },
+        {
+          "speaker": "Nick Carraway",
+          "kind": "speech",
+          "text": "That’s why I came over tonight.",
+          "purpose": "promise",
+          "grounding": "quote",
+          "source_note": "“That’s why I came over tonight.”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "He polished for two hundred. It ruined his nose.",
+          "purpose": "revelation",
+          "grounding": "quote",
+          "source_note": "“silver service for two hundred people… began to affect his nose—”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "It couldn’t be helped!",
+          "purpose": "defense",
+          "grounding": "quote",
+          "source_note": "“It couldn’t be helped!”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "I looked outdoors for a minute. It’s very romantic outdoors.",
+          "purpose": "pivot",
+          "grounding": "quote",
+          "source_note": "“I looked outdoors for a minute, and it’s very romantic outdoors.”"
+        },
+        {
+          "speaker": "Daisy Buchanan",
+          "kind": "speech",
+          "text": "It’s romantic, isn’t it, Tom?",
+          "purpose": "question",
+          "grounding": "quote",
+          "source_note": "“It’s romantic, isn’t it, Tom?”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "Very romantic.",
+          "purpose": "assent",
+          "grounding": "quote",
+          "source_note": "“Very romantic,”"
+        },
+        {
+          "speaker": "Tom Buchanan",
+          "kind": "speech",
+          "text": "If it’s light enough after dinner, I’ll take you to the stables.",
+          "purpose": "offer",
+          "grounding": "quote",
+          "source_note": "“If it’s light enough after dinner, I want to take you down to the stables.”"
+        }
+      ]
+    }
+  ]
+}

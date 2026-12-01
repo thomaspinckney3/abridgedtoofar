@@ -1,0 +1,28 @@
+{
+  "page_number": 10,
+  "panel_number": 4,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "at the crown of Daisy's head, between her and the man beside her",
+      "lands_on": "face",
+      "person_at_tip": "Daisy",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.88,
+      "evidence": "A short tail from the left balloon angles down-right and ends on Daisy's hairline; no other head is as close."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "beside Jordan's cheek as she stands on the staircase at right",
+      "lands_on": "near_head",
+      "person_at_tip": "Jordan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.9,
+      "evidence": "The right balloon's tail runs up-right to the woman on the stairs and terminates adjacent to her face."
+    }
+  ]
+}

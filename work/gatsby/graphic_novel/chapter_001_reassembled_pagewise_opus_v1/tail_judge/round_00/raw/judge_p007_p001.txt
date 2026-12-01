@@ -1,0 +1,28 @@
+{
+  "page_number": 7,
+  "panel_number": 1,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "just in front of the standing left woman's waist",
+      "lands_on": "torso",
+      "person_at_tip": "Jordan Baker",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": false,
+      "confidence": 0.66,
+      "evidence": "The balloon’s tail points left and ends at Jordan’s mid‑torso well below her head, rather than near a face, which can cause hesitation despite indicating the correct figure."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "beside the seated blonde woman's cheek at center",
+      "lands_on": "near_head",
+      "person_at_tip": "Daisy Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.87,
+      "evidence": "The right-hand balloon’s tail runs left and terminates at Daisy’s cheek/mouth area, clearly indicating her as the speaker."
+    }
+  ]
+}

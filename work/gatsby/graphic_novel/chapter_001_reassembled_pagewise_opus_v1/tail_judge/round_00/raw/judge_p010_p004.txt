@@ -1,0 +1,28 @@
+{
+  "page_number": 10,
+  "panel_number": 4,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "on the blonde woman's left forearm at her waist",
+      "lands_on": "hand",
+      "person_at_tip": "Daisy",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.78,
+      "evidence": "Short tail from the balloon’s right edge points directly to the blonde woman between the two men, landing on her forearm."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "at the profile of the woman on the stairs, near her cheek",
+      "lands_on": "face",
+      "person_at_tip": "Jordan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.93,
+      "evidence": "Angular tail leads up the stairs and ends on the stair-climbing woman’s face."
+    }
+  ]
+}

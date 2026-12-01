@@ -7,20 +7,34 @@ duplicated here.
 
 Keep this short. If an entry stops being true, delete it.
 
-_Last updated: 2026-08-11_
+_Last updated: 2026-08-13_
 
 ## State of the tree
 
 Branch `graphic-novel-balloon-placement`, on top of `3644fc8`. `main` has not
 been fast-forwarded onto it.
 
-Tests pass: 383 passed, 6 skipped.
+Tests pass: 411 passed, 6 skipped (25 new in
+`tests/test_graphic_tail_judge.py`).
 
-**Current output is `lettered_pages_v14/`.** The chain that produced it:
-`storyboard.layout_v6.json` → `panel_art_jobs_v7.jsonl` → `panel_art_v7/` →
-`speaker_anchors_v7.json` → `generated_pages_v14/` → `lettered_pages_v14/`,
-composed with `--balloon-placement near-speaker`. All earlier page directories
-are superseded.
+**Latest verified output is `tail_judge/final/lettered_pages/`**, composed
+from `storyboard.panel_art_v7.json` + `panel_art_v7/` +
+`speaker_anchors_judged.json` (the judge loop's output; see the current
+decision below). `lettered_pages_v15/` and earlier are superseded.
+
+## Current decision: tails stay, verified by the judge loop
+
+The 2026-08-13 decision to abandon automatic tails is superseded. The failure
+was rediagnosed: asking a vision model to *emit* coordinates is the operation
+it is bad at; asking it to *judge* a rendered tail or *choose among labelled
+markers* is the operation it is good at. `scripts/graphic_tail_judge.py`
+implements that closed loop and took the chapter from 7/12 to **10/12 tails
+passing a strict judge**, with the two failures flagged as structural rather
+than guessed at (details under finding 2). Verified output:
+`tail_judge/final/lettered_pages/`, anchors `speaker_anchors_judged.json`.
+
+Tail-less balloons remain the fallback for balloons the loop flags as
+unresolvable, not the default.
 
 ## Open findings
 
@@ -279,15 +293,37 @@ Measured on the composed chapter: **tails sideways 12/12, vertical 0/12,
 reading-order violations 0**. Guarded by `TestBalloonsSitBesideTheSpeaker` and
 `TestReadingOrderSurvivesFreePlacement`.
 
+### Rejected experiment: tails are curved contours, but still target incorrectly
+
+The tail still did not look like comics even after its direction and attachment
+were fixed. The renderer described its base as roughly an eighth of the balloon
+edge, but used that number as a *half-width*: the visible base occupied 26% of a
+horizontal edge or 36% of a vertical edge. A straight filled polygon over that
+base read as a large white pennant.
+
+Speech tails now use two independently sampled cubic Bezier contours that merge
+with the open balloon outline and taper to one sharp point. The full base is
+12–14% of the edge. The anchor, length cap, attach side, balloon placement, and
+reading order are unchanged; the v14/v15 layout files differ only in their
+artifact paths. Pages 6, 7, and 11 were inspected at full resolution. Covered
+by `TestSpeechTailShape` and the existing end-to-end tail tests.
+
+**This did not solve the user-visible defect.** Full-page review found that the
+tails still do not point reliably to mouths. The geometry tests prove only the
+shape and internal anchor calculations; they do not prove that a vision anchor
+belongs to the correct visible mouth. This experiment must not be described as
+a successful tail fix.
+
 Watch for one drafting trap: the first wording asked for quiet *upper-left and
 upper-right corners* while the same prompt stages the two speakers on the left
 and right sides. Contradictory instructions; caught before spending.
 
 ### Where the chapter stands after v8
 
-1, 2 and 4 are fixed and the chapter regenerated ($0.44: 48 images at $0.24 plus
-6 vision calls). Across all 12 pages **no balloon or caption lands on a face**,
-and every tail points at the speaker the art actually drew.
+The chapter was regenerated ($0.44: 48 images at $0.24 plus 6 vision calls).
+Across all 12 pages no balloon or caption landed on a face. At the time, the
+tails were also reported as pointing at the speakers the art drew; later
+full-page review disproved that claim. See the current decision above.
 
 **Letterboxing is a residual, not a regression.** It looked like the head rule
 had caused it — page 7 panel 3 came back with a flat slate block above an inset
@@ -342,26 +378,78 @@ Three directions, roughly in order of cost:
 3. Reserve the top band unconditionally and place figures below it, so the plan
    stops depending on where the art puts heads.
 
-### 2. Tail anchors aim at torsos, not mouths — resolved
+### 2a. The judge loop — how the tail problem actually closed
+
+`scripts/graphic_tail_judge.py` + `prompts/graphic_tail_judge.md` +
+`prompts/graphic_tail_marker_pick.md`, guarded by
+`tests/test_graphic_tail_judge.py`. The model never emits a coordinate:
+
+1. Compose the chapter with current anchors, crop each dialogue panel from
+   the **lettered** page — the judge sees exactly what ships.
+2. Judge every tail: what does the tip land on (`face`/`near_head`/`torso`/
+   `hand`/`background`/`object`), whose face, does attribution read at a
+   skim. Pass = intended speaker + `face`/`near_head`.
+3. For each failing balloon, draw a lettered ladder of candidate markers on
+   the bare panel art (climbing up from the failed anchor — detection misses
+   run low) and ask the model to pick the marker on the speaker's face. The
+   chosen marker's coordinates are ours, not the model's.
+4. Recompose with repaired anchors, re-judge only panels that changed, up to
+   `--max-rounds`. Ship each panel's **best-judged round, not its last** —
+   a repair can regress a neighbour by re-laying-out the panel (round 2
+   turned 11p3 into two overlapping balloons; best-round selection reverted
+   it). Balloons still failing are reported unresolved, never guessed.
+
+Run on the chapter (~22 vision calls, ≈$0.75): round 0 judged 7/12 passing,
+and its verdicts **matched the human full-page review exactly, 12/12** —
+including "no visible tail" on 6p3 and Tom's vest on 11p2. Marker repairs
+fixed 6p3 (tail now beside Tom's cheek), 7p1 (Jordan's jawline), 10p4, and
+11p2's Daisy balloon. Set-of-marks picks were correct every time they fired.
+
+The two unresolved balloons are **structural, and the judge was right both
+times**:
+
+- **11.2.2** — Tom stands full-height, head at the top; his line answers
+  Daisy's, and reading order forbids any balloon position at his head height.
+  The anchor is now correct; the *layout* cannot satisfy both constraints.
+- **11.3.2** — Tom is a small distant figure in a doorway; there is no room
+  beside his head for a balloon, and the 16% tail cap cannot span the
+  distance a real letterer would cover with a long thin tail.
+
+Both need a composition/lettering decision (long-tail exception for distant
+speakers, or reading-order-aware staging), not a better anchor.
+
+Operational lessons: a reasoning model can burn its whole output budget
+thinking and return empty text (marker prompt needed `max_tokens` 4000, and
+the loop retries once, then degrades to "declined" instead of crashing); all
+raw responses cache to disk, so a crashed or edited run replays without
+re-spending.
+
+### 2. Tail anchors aim at torsos, wrong people, or non-mouth points — resolved by the judge loop (see 2a); history below
 
 The fallback anchor was the layout's staged `mouth_point`, a left/right template
 at y 0.373. Tails therefore pointed wherever the template said, not where the
 art drew the speaker: on page 11 panel 3 Daisy's tail pointed at **Nick**.
 
-**Fixed by running the anchor stage that already existed.** No new code was
-needed — `scripts/graphic_speaker_anchor.py` detects mouths, and
+An attempted fix ran the anchor stage that already existed.
+`scripts/graphic_speaker_anchor.py` claims to detect mouths, and
 `compose_graphic_panel_page` already accepts `--anchors-json`; the chapter had
 simply been lettered without it. It skips panels with no speech, so this chapter
 cost 6 vision calls. All 12 anchors came back `visible` at confidence 0.83–0.90,
 and every balloon in `lettered_pages_v8/layout.json` now reads
 `anchor_source: detection`.
 
-**One rendering bug surfaced once tails aimed truthfully.** `_attach_side` chose
-the balloon edge by testing x before y, so a speaker mostly *above* a balloon but
-slightly to one side attached sideways: on page 7 panel 1 Daisy's tail was 141px
-tall and 18px wide, a sliver reading as a stray dark line rather than a wedge.
-The edge is now chosen by whichever one the speaker is furthest beyond. Covered
-by `tests/test_graphic_balloon_tails.py::TestAttachSide`.
+Those confidence values and metadata labels were false reassurance: visual
+review still shows tails missing mouths and sometimes attributing dialogue to
+the wrong visible person. The detector's semantic identification is not reliable
+enough for this job. Automatic mouth targeting is therefore abandoned rather
+than queued for another tuning pass.
+
+**One rendering bug surfaced once tails used detected anchors.** `_attach_side`
+chose the balloon edge by testing x before y, so a target mostly *above* a
+balloon but slightly to one side attached sideways: on page 7 panel 1 the tail
+was 141px tall and 18px wide, a sliver reading as a stray dark line rather than
+a wedge. The edge is now chosen by whichever axis the target is furthest beyond.
+This geometry fix does not make the detected target semantically trustworthy.
 
 ### 3. The placeholder-art harness cannot catch finding 1
 
@@ -375,13 +463,71 @@ It remains useful for what it was built for — it is how the tail bug in findin
 2 was found. But it cannot answer "does the art get covered", and reading a
 clean placeholder run as evidence of that would be wrong.
 
+## Dialogue-forward re-authoring (new thread, 2026-08-13)
+
+The chapter is being re-authored so **dialogue carries the story** instead of
+narrator captions (old ratio: 1630 caption words vs 105 dialogue words — 6%
+dialogue). Root cause of the old incoherent dialogue: the storyboard stage
+authored a complete telling in captions, then `graphic_dialogue_draft`
+decorated it with source quotes only, panel by panel, under a no-invention
+rule — dialogue never had to carry the plot and conversations were written at
+the wrong granularity.
+
+New chain in `scripts/graphic_scene_script.py` (draft → naive-reader
+coherence judge with bounded repair → storyboard distribution), prompts
+`graphic_scene_script/_coherence_judge/_repair/_storyboard.md`, tests in
+`tests/test_graphic_scene_script.py`. User decisions: free adaptation of
+*lines* (never events), full re-storyboard of ch1, thin first-person narrator
+thread. Storyboard integrity is checked deterministically: every scripted
+line placed exactly once, in order, speaker named in the panel's
+image_prompt, balloon caps respected.
+
+First live run (~$0.55): **dialogue share 0.911** (522 dialogue words / 51
+caption words, 73 lines: 52 quote, 15 dramatized, 2 converted, 4 invented),
+13 scenes, judge clean in round 0, storyboard distribution clean — 48 panels,
+43 with dialogue. Run dir `chapter_001_dialogue_forward_v1/`.
+
+**A source-aware fidelity critic now runs beside the naive judge** — modeled
+on the abridgment pipeline's `critic_coherence.md` (strict finding tests,
+explicit rejections, gate test) and reading the abridged chapter as SOURCE,
+on Sonnet while the writer is gpt-5. Classes: voice_error, knowledge_error,
+event_invention, contradiction, narrated_exposition, redundant_caption,
+plot_omission. `prompts/graphic_script_fidelity_critic.md`; both judges feed
+one repair pass.
+
+First dual-judge run (~$0.60): the critic caught all three issues human
+review had found (Nick saying "old sport", the housekeeper declaiming
+narration, plus) **and three more that review missed** — Nick reciting
+shared backstory at Tom, "This Mr. Gatsby I mentioned" contradicting that
+Jordan introduced him, and Daisy's compressed quote leaving Tom's "hulking"
+objection dangling. Repairs are good: the housekeeper now mutters actual
+Finnish to herself per the source, the palaces line became Nick's caption,
+scene 13 closes on thought balloons.
+
+**Operational findings:** (1) the critic under-recalls per pass — each round
+surfaced different real findings, so one clean pass is not clean; plan a
+loop-until-dry or accept residual. (2) Judge-round and storyboard caches are
+now keyed by prompt digest, so the loop can resume from a repaired script
+without replaying stale responses. (3) Panel-count validation is a 3–6
+tolerance around the 4/page target — the distributor legitimately gives a
+dense dinner scene more panels; 9 on one page is still flagged.
+
+Open: scene 9's "hulking" dangling reference (flagged at max-rounds, one
+repair round needed) and re-distribution of the storyboard (page 8 has 9
+panels).
+
 ## Next threads
 
-Ordered by what the v6 review says is worth doing, cheapest first:
+Ordered by the current decision, cheapest first:
 
-- **Wire the anchor stage into the driver.** It is now proven to work, but it
-  still has to be invoked by hand; a chapter lettered without `--anchors-json`
-  silently falls back to the template that pointed Daisy's tail at Nick.
+- **Decide the two flagged balloons (11.2.2, 11.3.2).** Options, free to
+  cheap: render them tail-less (fallback already supported via
+  `tail_style: none`); allow a long-tail exception for distant speakers
+  (lift the 16% cap when the judge approves the anchor); or revise the
+  panel's composition. The judge loop can re-verify any of these.
+- **Fold the judge loop into the default driver** so future chapters letter
+  with verification (~$0.13/dialogue panel measured). The old blind
+  `graphic_speaker_anchor` pass stays as the seed for round 0.
 - **Add "do not drain or fade the scene" to the anti-letterbox wording**, and
   fold blank caption boxes into it explicitly. Letterboxing sits at ~2–3 of 48
   panels and is the last art-side defect.

@@ -1,0 +1,28 @@
+{
+  "page_number": 11,
+  "panel_number": 2,
+  "verdicts": [
+    {
+      "text_index": 1,
+      "tail_visible": true,
+      "tip_location": "just left of Daisy's cheek, aimed toward her mouth",
+      "lands_on": "face",
+      "person_at_tip": "Daisy Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.89,
+      "evidence": "A short tail from the balloon points directly into the seated center woman's face as she gestures; this matches Daisy beginning her line."
+    },
+    {
+      "text_index": 2,
+      "tail_visible": true,
+      "tip_location": "on Tom's vest at mid-chest, below his tie",
+      "lands_on": "torso",
+      "person_at_tip": "Tom Buchanan",
+      "matches_intended_speaker": true,
+      "attribution_reads_correctly": true,
+      "confidence": 0.86,
+      "evidence": "A long tail extends up-right from the balloon and lands on the standing man at the right (Tom), clearly separating from Daisy and Nick."
+    }
+  ]
+}
