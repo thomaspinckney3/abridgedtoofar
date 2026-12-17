@@ -162,6 +162,9 @@ def _complete_draft_with_exception_fallback(
             stage=stage,
         )
     except Exception as e:
+        from .anthropic_batch import BatchError
+        if isinstance(e, BatchError):
+            raise
         import sys as _sys
         fallback_model = _draft_fallback_model(active_model)
         fb_thinking = "max" if "opus" in fallback_model.lower() else None
@@ -460,6 +463,11 @@ def build_draft_segment_request(
     )
 
 
+def _record_structure(book: Book, sid: str, source: str) -> None:
+    from .text_structure import analyze_structure
+    write_json(book.work_dir / 'source_structure' / f'{sid}.json', analyze_structure(source))
+
+
 def _draft_group(book: Book, plan: dict, group_id: str) -> None:
     """Draft all segments in a merged group with one LLM call, then split
     the output into per-member segments/<id>.md files.
@@ -467,6 +475,10 @@ def _draft_group(book: Book, plan: dict, group_id: str) -> None:
     import re as _re
     build = build_draft_group_request(book, plan, group_id)
     members = build.members
+    for member in members:
+        source_path = segment_source_path(book, member['id'])
+        if source_path:
+            _record_structure(book, member['id'], source_path.read_text())
     request = build.request
     cached = request.cached_prompt
     body = request.prompt
@@ -602,6 +614,7 @@ def draft_segment(
         )
 
     segment_source = source_path.read_text()
+    _record_structure(book, segment_id, segment_source)
     source_words = len(segment_source.split())
 
     # Extradiegetic segments are cut per the spec.

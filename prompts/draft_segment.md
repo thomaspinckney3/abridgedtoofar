@@ -91,6 +91,8 @@ Tracking how book-level motifs have been preserved across segments drafted so fa
 
    Preserving a signature does NOT mean preserving the whole paragraph it sits in. Compress **within** paragraphs: the signature phrase stays verbatim (or recognizable), surrounding clauses within the same paragraph get elided or shortened. Default mode is splice-and-paraphrase at the clause level, not copy-paste whole paragraphs around signatures.
 
+   Keep quoted letters, newspaper articles, book excerpts, and similar documents complete and verbatim as they appear in the source. Preserve meaningful layout and find savings in surrounding prose. Shorten a quotation only for a strong editorial reason such as multi-page length. Keep retained excerpts verbatim, mark omissions clearly, and explain the reason in the chapter notes.
+
    Concretely:
    - If a paragraph has a signature phrase plus three setup clauses and an elaborative tail, keep the signature at its tier level, collapse the setup to one clause, drop the tail.
    - If a paragraph has a rhetorical-question sequence ("Why X? Why Y? Why Z? ..."), keep the prosodic shape but elide some of the individual questions. Rhetorical architecture matters; exhaustive enumeration doesn't.
@@ -140,6 +142,8 @@ from a two-speaker alternation already established in the retained draft.
 If compression removes the setup that identified a speaker, either restore a
 compact source-backed tag/action beat or paraphrase the exchange into narration.
 Never invent new dialogue, speakers, or attribution.
+
+As a secondary typography check, preserve meaningful marks and layout in retained material: section breaks, omissions, concealed names, note links, and document/verse boundaries. Keep symbol-based clues exact; leave uncertain visual cases for review.
 
 ## Reviewer note sidecar
 

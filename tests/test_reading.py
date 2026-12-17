@@ -1,4 +1,5 @@
 """Completed reading editions preserve prose, selection and attribution."""
+import hashlib
 import json
 
 import pytest
@@ -11,7 +12,7 @@ from forage.webapp.store import ArtifactStore, ReviewStore
 from fastapi.testclient import TestClient
 
 from .conftest import BOOK_ID
-from .test_publication import publication_input
+from .test_publication import _add_media, publication_input
 from .test_artifact_safety import package_tree
 
 
@@ -23,6 +24,16 @@ def completed(root, text='Chapter One\n\nThe completed book, including its endin
     }))
     (book / 'abridgment.txt').write_text(text)
     return book
+
+
+def test_reader_exposes_layout_without_changing_canonical_text(client, artifact_tree):
+    text = 'Chapter One\n\nBefore the scene break.\n\n* * *\n\nAfter the scene break.\n\nFirst verse line\nSecond verse line\nLast verse line\n'
+    completed(artifact_tree, text)
+    result = client.get(f'/api/books/{BOOK_ID}/reading').json()
+    chapter = result['chapters'][0]
+    assert chapter['paragraph_styles'] == ['prose', 'section-break', 'prose', 'lineated']
+    assert chapter['paragraphs'][1] == '* * *'
+    assert text.rstrip() in client.get(result['download_url']).text
 
 
 def test_reader_is_separate_and_does_not_expose_editorial_content(client, artifact_tree):
@@ -53,6 +64,19 @@ def test_reader_is_separate_and_does_not_expose_editorial_content(client, artifa
     assert 'original source text' in download.text.lower()
     assert 'public domain' in download.text
     assert book['license']['copyright'] in download.text
+
+
+def test_reader_pages_use_content_versioned_assets(client):
+    for path in ('/read', f'/read/{BOOK_ID}'):
+        page = client.get(path)
+        assert page.headers['cache-control'] == 'no-cache'
+        for asset in ('reader.css', 'reader.js'):
+            url = f'/static/{asset}'
+            original = client.get(url)
+            version = hashlib.sha256(original.content).hexdigest()[:16]
+            versioned = f'{url}?v={version}'
+            assert f'"{versioned}"' in page.text
+            assert client.get(versioned).content == original.content
 
 
 @pytest.mark.parametrize('report', [None, {}, {'partial': True, 'segments_missing': 0, 'segments_drafted': 1},
@@ -98,6 +122,29 @@ def test_reader_reuses_immutable_selection_after_review_moves(publication_input,
         assert client.get('/api/books/sample/reading?revision=' + 'f' * 64).status_code == 404
 
 
+def test_hosted_reading_library_lists_only_public_release(publication_input, tmp_path):
+    book, options = publication_input
+    first = publication.snapshot_revision(book, **options)
+    store = ArtifactStore(work_dir=book.work_dir.parent, books_dir=book.source_path.parent.parent,
+                          hosted_dir=book.work_dir.parent)
+    app = create_app(artifacts=store, reviews=ReviewStore(tmp_path / 'reader.db'))
+    with TestClient(app) as client:
+        catalog = '/api/books/reading'
+        assert client.get(catalog).json() == {'books': []}
+        assert client.get('/api/books/sample/chapters').status_code == 200
+        publication.promote_release(book, first['revision'])
+        (book.work_dir / 'abridgment.txt').write_text('A newer book still in review.')
+        options['outputs'] = inventory(book.work_dir, [item['path'] for item in options['outputs']])
+        second = publication.snapshot_revision(book, **options)
+        item, = client.get(catalog).json()['books']
+        assert f"revision={first['revision']}" in item['reading_url']
+        assert 'An abridged book.' in client.get(item['download_url']).text
+        assert client.get('/api/books/sample/chapters').json()['publication_revision'] == second['revision']
+        publication.promote_release(book, second['revision'])
+        item, = client.get(catalog).json()['books']
+        assert f"revision={second['revision']}" in item['reading_url']
+
+
 def test_reader_refuses_corrupt_published_text(publication_input, tmp_path):
     book, options = publication_input
     first = publication.snapshot_revision(book, **options)
@@ -109,6 +156,30 @@ def test_reader_refuses_corrupt_published_text(publication_input, tmp_path):
         assert client.get('/api/books/sample/reading').status_code == 400
         assert client.get('/api/books/sample/reading.txt').status_code == 400
         assert client.get('/api/books/reading').status_code == 503
+
+
+def test_reader_links_only_to_full_audiobook_in_selected_revision(publication_input, tmp_path):
+    book, options = publication_input
+    _add_media(book, options, 'audio')
+    clips = publication.snapshot_revision(book, **options)
+    publication.promote_release(book, clips['revision'])
+    audio_path = 'audiobook/audiobook.mp3'
+    audio = book.work_dir / audio_path
+    audio.parent.mkdir()
+    audio.write_bytes(b'Complete audiobook')
+    options['outputs'] += inventory(book.work_dir, [audio_path])
+    complete = publication.snapshot_revision(book, **options)
+    store = ArtifactStore(work_dir=book.work_dir.parent, books_dir=book.source_path.parent.parent)
+    app = create_app(artifacts=store, reviews=ReviewStore(tmp_path / 'reader.db'))
+    with TestClient(app) as client:
+        base = '/api/books/sample/reading'
+        review = client.get(base).json()
+        assert review['publication_revision'] == complete['revision']
+        assert client.get(review['audiobook_url']).content == audio.read_bytes()
+        assert client.get(base + '?channel=release').json()['audiobook_url'] is None
+        assert client.get('/api/books/reading').json()['books'][0]['audiobook_url'] == review['audiobook_url']
+        publication.promote_release(book, complete['revision'])
+        assert client.get(base + '?channel=release').json()['audiobook_url'] == review['audiobook_url']
 
 
 def test_markdown_only_assembly_and_chapters_preserve_complete_text(artifact_tree):

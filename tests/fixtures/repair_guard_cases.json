@@ -1,0 +1,346 @@
+{
+  "description": "Exact confirmed patches, claims and adjudication reasons from the 2026-10-31 Gatsby and Uncle Tom runs, isolated for provider-free guard regressions. Tests rebase evidence to numbered excerpt documents.",
+  "cases": [
+    {
+      "book": "uncle_toms_cabin",
+      "chapter": "007",
+      "first_id": "initial_review:R10",
+      "first": {
+        "patch": {
+          "finding_ids": [
+            "F5"
+          ],
+          "new": "swarin' at us.\"\n\n\"I'm sure, I was racin' so, I didn't see nothing,\" said Andy.",
+          "old": "swarin' at us. Swar away, ole fellow (says I to myself ); will yer have yer hoss now, or wait till you cotch him?\"",
+          "reason": "Restore Andy's turn from source paragraph 93. Trim the optional barn gloat, which the plan allows to be halved."
+        },
+        "findings": [
+          {
+            "id": "F5",
+            "priority": "should_improve",
+            "title": "Barn scene gives Sam two consecutive speeches",
+            "claim": "Andy's 'an't you an old hoss' line, Sam's 'did yer see Missis... I seed her laughin'' and Andy's 'didn't see nothing' are all cut. Sam's 'Well, yer see' then directly follows his own speech, with no prompt."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F5",
+            "decision": "confirmed",
+            "reason": "Paragraphs 51 and 52 are consecutive speeches by Sam with no intervening turn, which creates a visible seam. Restoring Andy's short 'didn't see nothing' line answers 'Did yer see him, Andy?' and gives the 'bobservation' lecture its comic prompt."
+          }
+        ]
+      },
+      "second_id": "repair_review:R1",
+      "second": {
+        "patch": {
+          "finding_ids": [
+            "F4"
+          ],
+          "new": "swarin' at us. Did yer see Missis up stars at the winder? I seed her laughin'.\"",
+          "old": "swarin' at us.\"",
+          "reason": "Restore source question so Andy's reply answers it; supports bobservation."
+        },
+        "findings": [
+          {
+            "id": "F4",
+            "priority": "should_improve",
+            "title": "Barn exchange resequenced; Sam's observation of Missis laughing lost",
+            "claim": "The revision cuts the 'old hoss' exchange and Sam's 'did yer see Missis up stars at the winder? I seed her laughin''. Andy's 'I didn't see nothing' now answers 'Did yer see him?', meaning Haley. It also cuts 'Didn't I see which way the wind blew', which echoed the 'ill wind' line."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F4",
+            "decision": "confirmed",
+            "reason": "As revised, Andy's 'I didn't see nothing' directly answers 'Did yer see him?', meaning Haley. That is contradictory, because Andy was racing in the chase. In the source, Andy's reply answers Sam's question about Missis at the window. Restoring that question also gives the 'bobservation' boast its concrete proof. Room is made by cutting Sam's non-essential 'And so, Andy, let's go up to the house now'. His expectation of a good meal still survives."
+          }
+        ]
+      }
+    },
+    {
+      "book": "uncle_toms_cabin",
+      "chapter": "008",
+      "first_id": "initial_review:R7",
+      "first": {
+        "patch": {
+          "finding_ids": [
+            "F6"
+          ],
+          "new": "How like a wildcat she jumped!\"\n\n\"_You_ laugh!\" said the trader, with a growl.",
+          "old": "How like a wildcat she jumped!\"",
+          "reason": "Restore the cue that Sam's apology answers."
+        },
+        "findings": [
+          {
+            "id": "F6",
+            "priority": "should_improve",
+            "title": "Sam's closing laugh answers a missing line",
+            "claim": "Both drafts cut Haley's '_You_ laugh!' and Sam's 'scuse us trying dat ar road'. The revision also cuts 'That ar was a tolable fair stroke of business'. As a result, 'I couldn't help it now' replies to Haley's 'seven devils' line."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F6",
+            "decision": "confirmed",
+            "reason": "Sam's 'I couldn't help it now' is an apology for laughing. In the revision it answers Haley's 'seven devils' remark instead, because the cue line was cut. Restoring Haley's short '_You_ laugh!' repairs the turn-taking and keeps the essential laugh-and-whip beat."
+          }
+        ]
+      },
+      "second_id": "repair_review:R5",
+      "second": {
+        "patch": {
+          "finding_ids": [
+            "F1"
+          ],
+          "new": "\"Don't think I feel spry enough for dat ar, no way!\" and Sam gave a hoarse chuckle. \"_You_ laugh!\" said the trader, with a growl.",
+          "old": "\"_You_ laugh!\" said the trader, with a growl.",
+          "reason": "Restore source chuckle so Haley's rebuke follows laughter."
+        },
+        "findings": [
+          {
+            "id": "F1",
+            "priority": "must_fix",
+            "title": "\"_You_ laugh!\" precedes any laughter",
+            "claim": "The source sequence is Sam's quip about the road ending in \"a hoarse chuckle\", then Haley's \"_You_ laugh!\", then Sam's \"couldn't help it\". The first draft had already dropped the chuckle and the \"You laugh\" line. The revision restores \"_You_ laugh!\" but leaves the chuckle out. It also cuts Haley's blank look at Sam and Andy and the line \"tolable fair stroke of business\". Haley now rebukes laughter that has not occurred."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F1",
+            "decision": "confirmed",
+            "reason": "In the revision, Haley's 'seven devils' line is followed directly by '_You_ laugh!', but no one has laughed yet. The source places Sam's hoarse chuckle between these two lines. The plan lists 'Sam and Andy laugh' as essential, so the turn order needs repair."
+          }
+        ]
+      }
+    },
+    {
+      "book": "uncle_toms_cabin",
+      "chapter": "012",
+      "first_id": "initial_review:R5",
+      "first": {
+        "patch": {
+          "finding_ids": [
+            "F3"
+          ],
+          "new": "born of slave mothers? We don’t make them,—we don’t consent to them,—we have nothing to do with them. Haven’t I heard",
+          "old": "born of slave mothers? Haven’t I heard",
+          "reason": "Restores the consent premise that V6 turns against."
+        },
+        "findings": [
+          {
+            "id": "F3",
+            "priority": "should_improve",
+            "title": "Consent premise removed before the 'consent of the governed' line",
+            "claim": "'We don’t make them,—we don’t consent to them' is cut. V6 now has no stated premise to turn against."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F3",
+            "decision": "confirmed",
+            "reason": "V6 is meant to turn founding rhetoric against slavery. With the 'we don’t consent' premise cut, the line loses the deduction it was reserved for. Restoring one short source sentence repairs this."
+          }
+        ]
+      },
+      "second_id": "repair_review:R4",
+      "second": {
+        "patch": {
+          "finding_ids": [
+            "F1"
+          ],
+          "new": "born of slave mothers? What laws are there for us? We don’t make them,",
+          "old": "born of slave mothers? We don’t make them,",
+          "reason": "Restore the source antecedent for 'them'."
+        },
+        "findings": [
+          {
+            "id": "F1",
+            "priority": "must_fix",
+            "title": "'We don't make them' now refers to slave mothers",
+            "claim": "Cutting 'What laws are there for us?' leaves 'them' attached grammatically to 'slave mothers' instead of to laws."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F1",
+            "decision": "confirmed",
+            "reason": "In the revision, 'them' in 'We don’t make them' follows 'slave mothers' directly, so the pivot of George's consent argument reads wrongly. Wilson's earlier 'laws of your country' sits a paragraph away and does not fix the antecedent inside George's speech. Restoring the six-word source question is the minimal repair."
+          }
+        ]
+      }
+    },
+    {
+      "book": "uncle_toms_cabin",
+      "chapter": "019",
+      "first_id": "initial_review:R3",
+      "first": {
+        "patch": {
+          "finding_ids": [
+            "F2"
+          ],
+          "new": "“I feel very bad, Mas’r. I allays have thought that Mas’r would be good to everybody.”\n\n“Mas’r allays been good to me.",
+          "old": "“Mas’r allays been good to me.",
+          "reason": "Restore Tom's preface line from the source."
+        },
+        "findings": [
+          {
+            "id": "F2",
+            "priority": "should_improve",
+            "title": "Library exchange loses Tom's preface, breaking the turn sequence",
+            "claim": "The revision cuts Tom's 'I feel very bad… good to everybody' and St. Clare's 'what do you want?… this is the preface'. Tom's 'I haven't nothing to complain of on that head' now replies to 'solemn as a coffin'. The cut of the money-and-commissions sentence also leaves 'all right there' vague."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F2",
+            "decision": "confirmed",
+            "reason": "Tom's 'Mas'r allays been good to me' now answers 'solemn as a coffin', so his indirect approach loses its first step. Restoring only Tom's 'good to everybody' line repairs the turn: 'allays been good to me' then answers it naturally. St. Clare's 'preface' line is a desirable but optional extra."
+          }
+        ]
+      },
+      "second_id": "repair_review:R2",
+      "second": {
+        "patch": {
+          "finding_ids": [
+            "F1"
+          ],
+          "new": "“Well, Tom, haven’t I been? Come, now, what do you want?”\n\n“Mas’r allays been good to me.",
+          "old": "“Mas’r allays been good to me.",
+          "reason": "Restores St. Clare's intervening reply from source paragraph 14."
+        },
+        "findings": [
+          {
+            "id": "F1",
+            "priority": "must_fix",
+            "title": "St. Clare's reply cut, leaving two consecutive Tom speeches",
+            "claim": "Source paragraph 14 ('Well, Tom, haven’t I been?...') is removed. Revision paragraphs 12 and 13 are now adjacent untagged Tom lines, so by alternation 'Mas’r allays been good to me' reads as St. Clare's reply. The commissions context for 'Isn’t all right there' is also cut."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F1",
+            "decision": "confirmed",
+            "reason": "In the revision, St. Clare's line in source paragraph 14 is gone. Revision paragraphs 12 and 13 are now consecutive untagged Tom speeches. 'Mas’r allays been good to me' has lost the question it answers, which blurs the speaker at the hinge of a required scene."
+          }
+        ]
+      }
+    },
+    {
+      "book": "uncle_toms_cabin",
+      "chapter": "029",
+      "first_id": "initial_review:R3",
+      "first": {
+        "patch": {
+          "finding_ids": [
+            "F5"
+          ],
+          "new": "Miss Ophelia followed him into the parlor, having first carefully laid away the paper.\n\n“Augustine,” she said, suddenly, as she sat knitting",
+          "old": "“Augustine,” she said, suddenly, as she sat knitting",
+          "reason": "Source transition re-establishing the scene and the deed's safekeeping."
+        },
+        "findings": [
+          {
+            "id": "F5",
+            "priority": "should_improve",
+            "title": "Scene jumps from Marie's doorway to Ophelia knitting",
+            "claim": "Two passages are cut. One is the 'fiction of law' line, in which St. Clare returns to the parlor and his paper. The other is Ophelia following him there after putting the deed away. The revision cuts straight from Ophelia's reply at Marie's door to 'as she sat knitting' while he 'read on'."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F5",
+            "decision": "confirmed",
+            "reason": "The scene leaps from Marie's doorway (p49–52) to Ophelia 'as she sat knitting' while he 'read on'. Neither the move back to the parlor nor the securing of the deed is shown. The source's one-sentence transition fixes this cheaply."
+          }
+        ]
+      },
+      "second_id": "repair_review:R2",
+      "second": {
+        "patch": {
+          "finding_ids": [
+            "F4"
+          ],
+          "new": "",
+          "old": "Miss Ophelia followed him into the parlor, having first carefully laid away the paper.",
+          "reason": "Remove dangling residue of the cut 'turned back into the parlor' movement; the knitting scene follows naturally."
+        },
+        "findings": [
+          {
+            "id": "F4",
+            "priority": "should_improve",
+            "title": "Deed scene: reply to a cut question, and a parlor residue",
+            "claim": "Ophelia's 'I want to make sure of it' answered 'Can't you take my word?', which the first draft kept and the revision cuts. The revision also cuts 'she's yours by a fiction of law… turned back into the parlor', yet keeps 'Miss Ophelia followed him into the parlor'."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F4",
+            "decision": "confirmed",
+            "reason": "In the revision, Ophelia's 'I want to make sure of it' answers a line of narration, because the question it replies to was cut along with the permitted removal of the antisemitic quip. 'Can't you take my word?' contains none of that quip and can be restored on its own. The line 'Miss Ophelia followed him into the parlor' has no antecedent movement in the revision. It is resolved by deleting that residual sentence rather than adding words back."
+          }
+        ]
+      },
+      "source": "“Well, she’s yours by a fiction of law, then,” said St. Clare, as he\nturned back into the parlor, and sat down to his paper.\n\nMiss Ophelia, who seldom sat much in Marie’s company, followed him into\nthe parlor, having first carefully laid away the paper."
+    },
+    {
+      "book": "gatsby",
+      "chapter": "005",
+      "first_id": "initial_review:R5",
+      "first": {
+        "patch": {
+          "finding_ids": [
+            "F2"
+          ],
+          "new": "thatched with straw. Perhaps their refusal took the heart out of his plan to Found a Family—he went into an immediate decline. Americans",
+          "old": "thatched with straw. Americans",
+          "reason": "Restore the premise of the V1 aphorism verbatim from the source."
+        },
+        "findings": [
+          {
+            "id": "F2",
+            "priority": "must_fix",
+            "title": "Brewer aphorism loses its premise",
+            "claim": "The thatched-roof offer is kept, but the cottagers' refusal and the brewer's decline are cut. The aphorism about Americans refusing to be peasantry now follows an offer whose outcome is never stated."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F2",
+            "decision": "confirmed",
+            "reason": "The plan allows the brewer anecdote to be compressed only if its premise stays with V1. In the draft the thatching offer has no stated outcome, so the aphorism lacks its premise."
+          }
+        ]
+      }
+    },
+    {
+      "book": "uncle_toms_cabin",
+      "chapter": "010",
+      "first_id": "initial_review:R5",
+      "first": {
+        "patch": {
+          "finding_ids": [
+            "F1"
+          ],
+          "new": "“O, ma’am!” said she, wildly, to Mrs. Bird, “do protect us! don’t let them get him!”\n\n“Nobody shall hurt you here, poor woman,” said Mrs. Bird, encouragingly. “You are safe; don’t be afraid.”\n\nA temporary bed was provided for her on the settle, near the fire; and, after a short time, she fell into a heavy slumber, with the child soundly sleeping on her arm.",
+          "old": "“O, ma’am!” said she, wildly, to Mrs. Bird, “do protect us! don’t let them get him!”",
+          "reason": "Restore source reply and sleep on the settle (source paras 44, 46)."
+        },
+        "findings": [
+          {
+            "id": "F1",
+            "priority": "must_fix",
+            "title": "Revival and sleep cut, leaving 'awake' and 'the settle' dangling",
+            "claim": "The revision deletes Mrs. Bird's reply 'Nobody shall hurt you here... You are safe', Eliza's 'God bless you!' and the paragraph putting her to sleep on the settle with Harry. Eliza's plea is therefore answered by a scene change. Later the text says she 'was awake' and is 'sitting up on the settle', although neither her sleep nor the settle was ever introduced."
+          }
+        ],
+        "adjudications": [
+          {
+            "id": "F1",
+            "decision": "confirmed",
+            "reason": "In the revision, Eliza's plea is followed directly by the parlor scene. Later, Dinah reports that the woman 'was awake', and she is found 'sitting up on the settle'. Neither her sleep nor the settle was introduced. Mrs. Bird's first protective reply is also missing. This is a continuity break, not an artistic tradeoff. The fix restores the short source reply and one bed/slumber sentence, and trims the now-duplicated reassurance at the start of the questioning."
+          }
+        ]
+      }
+    }
+  ]
+}

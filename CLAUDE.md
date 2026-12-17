@@ -1,5 +1,11 @@
 # Forage — project rules for Claude Code
 
+## Model transport for new runs
+
+Use Anthropic Message Batches for new paid pipeline runs, with provider prompt
+caching disabled. Resume existing jobs with their recorded transport and cache
+settings. For fixed-target full runs, pass `--batch --cache-ttl off`.
+
 ## Spending money on API calls
 
 **Explicit human approval is required before spending money on LLM API calls.**

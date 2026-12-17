@@ -24,6 +24,11 @@ Not only quotable lines. A passage carries signature weight if it meets any of:
 
 The pre-pass tagged this segment's known signatures (below). You are NOT bound by that list — hunt for voice material and interpretive passages the pre-pass missed.
 
+Check quoted letters, newspaper articles, book excerpts, and similar documents
+against the source. Flag unjustified cuts or rewrites as high severity. When
+an unusually long quotation has been shortened for a strong editorial reason,
+check that retained excerpts stay verbatim and omissions are clear.
+
 ## Book-level context
 
 - Genre: {{book.genre}}
@@ -51,7 +56,7 @@ Priority tiers affect severity of any loss:
 
 {% if cuts %}### Cuts inventory — intentional removals (DO NOT flag)
 
-A separate prepass identified the following characters, subplots, and digressions as *authorized removals* — material the drafter was instructed to cut or minimize because it does not carry plot, theme, or principal-arc load. **Do not flag the absence of material on this list.** If a signature phrase or voice beat lived inside authorized-cut material and is now gone, that is expected, not a finding. Residual seams left behind by these cuts (a dangling reference, a slightly abrupt transition) are also not findings for this critic.
+A separate prepass identified the following characters, subplots, and digressions as *authorized removals* — material the drafter was instructed to cut or minimize because it does not carry plot, theme, or principal-arc load. **Do not flag the absence of material on this list.** Apply the quoted-document rule to documents in retained chapters even when the cuts inventory lists surrounding material. If a signature phrase or voice beat lived inside authorized-cut material and is now gone, that is expected, not a finding. Residual seams left behind by these cuts (a dangling reference, a slightly abrupt transition) are also not findings for this critic.
 
 Your hunt still applies to everything OFF this list — if the draft flattens voice or erases signatures in non-cut material, flag it normally.
 

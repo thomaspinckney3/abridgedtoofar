@@ -31,6 +31,13 @@ sentences, exchanges, examples and repetitions. A long paragraph containing one
 protected excerpt is not wholly protected. Essential functions may be expressed
 more economically; they do not require every surrounding sentence.
 
+Keep quoted letters, newspaper articles, book excerpts, and similar documents
+complete and verbatim as they appear in the source, including meaningful layout.
+Restore unjustified omissions or rewrites and find savings in surrounding prose.
+Shorten a quotation only for a strong editorial reason such as multi-page
+length. Keep retained excerpts verbatim, mark omissions clearly, and explain
+the reason in the cut evaluation.
+
 Treat the first draft as text to edit, not as a synopsis to rewrite. Leave
 surviving sentences unchanged unless a specific cut creates a connection that
 needs repair or the source reveals an error. Preserve performed dialogue and
@@ -57,6 +64,8 @@ Use the supplied measurements rather than assuming your estimate is accurate.
 Your revised text will be counted again by code. Do not claim an exact count
 that has not been measured. If the preservation requirements cannot fit, return
 a complete best effort, set infeasible to true and explain the specific conflict.
+
+As a secondary typography check, preserve meaningful marks and layout in retained material: section breaks, omissions, concealed names, note links, and document/verse boundaries. Keep symbol-based clues exact; leave uncertain visual cases for review.
 
 Return only the complete revised chapter, without a title, followed by exactly
 one final comment. Editorial notes do not count toward the chapter length.

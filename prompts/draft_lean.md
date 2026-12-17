@@ -26,6 +26,8 @@ system: |
 
 {{spec}}
 
+As a secondary typography check, preserve meaningful marks and layout in retained material: section breaks, omissions, concealed names, note links, and document/verse boundaries. Keep symbol-based clues exact; leave uncertain visual cases for review.
+
 <!-- CACHE-BREAK -->
 
 ---
@@ -53,6 +55,9 @@ Hit the target. Aggressive compression where the spec permits, but do not unders
 # Cuttable material inventory
 
 A prepass has identified the following characters, subplots, and digressions as *removable without meaningfully changing the book's plot, themes, or principal-character arcs.* When compressing this chapter, prefer cutting or minimizing these over cutting anything else. You do not need to invent reasons to preserve material on this list.
+
+Apply the spec's quoted-document rule within retained material, including when
+the cuts inventory lists the surrounding scene or digression.
 
 {% if cuts.minor_characters %}**Minor characters — prefer to elide, un-name, or collapse into descriptors:**
 {% for c in cuts.minor_characters %}- **{{c.name}}** — {{c.reason_removable}}
@@ -105,7 +110,7 @@ The following passages are kernels relocated from chapters that were elided whol
 
 You are revising a previous draft: address each finding below using the source text as the authoritative basis for restored material. **Aim for a roughly budget-neutral revision**: for every passage you restore, tighten or cut lower-priority material elsewhere in the draft (connective sentences, repeated elaboration, scene-setting without argument load, tertiary-character screen-time) by roughly equivalent length — the draft should not grow meaningfully. Never cut a signature passage (flagged in this round, previously flagged, or otherwise load-bearing in the spec's sense), and do not reshuffle paragraph order.{% if cuts %}
 
-**Cuts inventory overrides critic findings.** If a finding asks you to restore material that lives inside — or is inseparable from — a scene, subplot, character, or digression on the authorized cuts inventory above, SKIP that finding. The cuts inventory takes priority over critic feedback because it represents an upstream editorial decision the critic may not fully honor. The critic *may* still surface useful complaints about material ADJACENT to a cut (e.g. a causal link, pivot, or signature phrase that could have survived even though the scene it lived in was cut) — use judgment: restore only the severable, non-cut element, not the cut scene itself.{% endif %}
+**Cuts inventory overrides critic findings about authorized removals.** If a finding asks you to restore material that lives inside — or is inseparable from — a scene, subplot, character, or digression on the authorized cuts inventory above, SKIP that finding. The cuts inventory takes priority over critic feedback because it represents an upstream editorial decision the critic may not fully honor. Apply the spec's quoted-document rule to quotations within retained material. The critic *may* still surface useful complaints about material ADJACENT to a cut (e.g. a causal link, pivot, or signature phrase that could have survived even though the scene it lived in was cut) — use judgment: restore only the severable, non-cut element, not the cut scene itself.{% endif %}
 
 {% for f in critic_feedback %}{{loop.index}}. **[{{f.severity}}] {{f.class}}**
    - Source passage: "{{f.source_passage}}"

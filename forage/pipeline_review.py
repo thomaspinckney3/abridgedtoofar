@@ -11,16 +11,16 @@ import re
 
 from .production_state import atomic_json, book_lock, digest, inventory, verify_inventory
 from .review_anchors import chapter_hash
+from .repair_memory import (validate_evidence as _validate_evidence,
+                            validate_guard_updates as _validate_guard_updates,
+                            checked_review as _checked_review, history as _repair_history,
+                            phases as _repair_phases)
 
 FILENAME = 'pipeline_review.json'
 
 
 def _read(path):
     return json.loads(path.read_text(encoding='utf-8'))
-
-
-def _normalized(text):
-    return ' '.join(text.split()).translate(str.maketrans({'‘': "'", '’': "'", '“': '"', '”': '"'}))
 
 
 def paragraphs(text):
@@ -33,16 +33,6 @@ def draft_hash(paras):
 
 def _item_id(book_id, item):
     return 'pipeline_' + digest({'book': book_id, 'item': {k: v for k, v in item.items() if k != 'id'}})[:40]
-
-
-def _validate_evidence(evidence):
-    if not isinstance(evidence, list) or any(
-        not isinstance(e, dict) or not isinstance(e.get('document'), str)
-        or type(e.get('paragraph')) is not int or e['paragraph'] < 1
-        or not isinstance(e.get('quote'), str) or not e['quote'].strip()
-        for e in evidence
-    ):
-        raise ValueError('Invalid pipeline evidence')
 
 
 def _validate_history(history):
@@ -59,6 +49,7 @@ def _validate_history(history):
                     or adjudication['decision'] not in {'confirmed', 'rejected', 'uncertain'}):
                 raise ValueError('Invalid pipeline adjudication')
             _validate_evidence(adjudication.get('evidence'))
+        _validate_guard_updates(entry.get('guard_updates', []))
         for patch in entry['replacements']:
             if (not isinstance(patch, dict) or not isinstance(patch.get('old'), str)
                     or not patch['old'] or not isinstance(patch.get('new'), str)):
@@ -99,71 +90,13 @@ def validate_package(value, book_id):
     return value
 
 
-def _check_quotes(evidence, docs):
-    _validate_evidence(evidence)
-    for citation in evidence:
-        try:
-            para = docs[citation['document']][citation['paragraph'] - 1]
-        except (KeyError, IndexError) as exc:
-            raise ValueError('Pipeline evidence references a missing paragraph') from exc
-        if (para['paragraph'] != citation['paragraph'] or
-                _normalized(citation['quote']) not in _normalized(para['text'])):
-            raise ValueError('Pipeline evidence does not match its reviewed context')
-
-
-def _checked_review(root, label, sid):
-    report = _read(root / 'fidelity' / label / f'{sid}.json')
-    context = _read(root / 'fidelity' / label / f'{sid}.inputs.json')
-    for finding in report['findings']:
-        _check_quotes(finding['evidence'], context['documents'])
-    return report, context
-
-
-def _repair_history(root, sid, phases):
-    history = []
-    for phase, review_label in phases:
-        repair_path = root / 'repairs' / phase / f'{sid}.json'
-        if not repair_path.exists():
-            continue
-        repair = _read(repair_path)
-        if not repair.get('adjudications') and not repair.get('replacements'):
-            continue
-        previous, inputs = _checked_review(root, repair.get('review_label', review_label), sid)
-        for adjudication in repair['adjudications']:
-            _check_quotes(adjudication['evidence'], inputs['documents'])
-        before = '\n\n'.join(p['text'] for p in inputs['documents'][sid + '.revision'])
-        # Replay patches against the frozen input, never against today's text.
-        spans = []
-        for patch in repair['replacements']:
-            old, new = patch['old'], patch['new']
-            if not old or before.count(old) != 1:
-                raise ValueError('Repair history has an ambiguous patch')
-            start = before.index(old)
-            spans.append((start, start + len(old), new))
-        spans.sort()
-        if any(a[1] > b[0] for a, b in zip(spans, spans[1:])):
-            raise ValueError('Repair history has overlapping patches')
-        after = before
-        for start, end, new in reversed(spans):
-            after = after[:start] + new + after[end:]
-        if paragraphs(after) != paragraphs(repair_path.with_suffix('.md').read_text()):
-            raise ValueError('Repair history does not reproduce saved output')
-        history.append({'pass': phase, 'findings': previous['findings'],
-                        'adjudications': repair['adjudications'],
-                        'replacements': repair['replacements'],
-                        'remaining_concerns': repair.get('remaining_concerns', [])})
-    return history
-
-
-def build_package(book, label):
+def build_package(book, label, *, phases=None, include_typography=True):
+    from .text_structure import check_structure
     root = book.work_dir
     result = {'version': 1, 'book_id': book.book_id, 'chapters': {}, 'items': []}
-    # Saved legacy full-run passes; future repair artifacts record review_label.
-    phases = [('initial_review', 'initial_review'), ('repair_review', 'repair_review'),
-              ('blocking_closure', 'final_review')]
-    for folder in sorted((root / 'repairs').glob('blocking_closure_*')):
-        n = int(folder.name.rsplit('_', 1)[1])
-        phases.append((folder.name, 'release_review' if n == 2 else f'release_review_{n - 1}'))
+    if include_typography:
+        result['typography_version'] = 1
+    phases = _repair_phases(root) if phases is None else phases
     for path in sorted((root / 'fidelity' / label).glob('*.json')):
         if '.' in path.stem:
             continue
@@ -176,6 +109,20 @@ def build_package(book, label):
         anchor = chapter_hash(paras)
         result['chapters'][sid] = {'paragraphs': paras, 'anchor': anchor}
         history = _repair_history(root, sid, phases)
+        structure = (check_structure('\n\n'.join(alignment['source_paragraphs']), '\n\n'.join(paras))
+                     if include_typography else {'warnings': []})
+        if structure['warnings']:
+            # One low-priority review item per chapter. These never enter the
+            # fidelity repair candidates or change the production verdict.
+            body = '\n'.join(f"Source paragraph {w['source_paragraph']}: {w['message']}"
+                             for w in structure['warnings'][:12])
+            if len(structure['warnings']) > 12:
+                body += '\nMore advisories are recorded in validation_report.json.'
+            item = {'segment_id': sid, 'kind': 'finding', 'priority': 'review',
+                    'title': 'Review typography and text structure',
+                    'body': body, 'evidence': [], 'history': [], 'review_label': label,
+                    'chapter_anchor': anchor}
+            result['items'].append({**item, 'id': _item_id(book.book_id, item)})
         for finding in report['findings']:
             body = '\n\n'.join(str(finding.get(k) or '') for k in
                               ['claim', 'reader_effect', 'minimal_repair']).strip()

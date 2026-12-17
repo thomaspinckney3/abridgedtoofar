@@ -15,9 +15,10 @@ from rich.table import Table
 
 from .artifacts import load_book, read_json
 from .assemble import assemble_book
-from .audiobook import (DEFAULT_MAX_CHARS, DEFAULT_MODEL,
+from .audiobook import (DEFAULT_MODEL,
                         DEFAULT_OUTPUT_FORMAT, AudiobookError,
-                        generate_audiobook)
+                        generate_audiobook, default_abridgment_path)
+from .audio_settings import resolve_audio_settings
 from .chapter_split import split_to_disk
 from .critics import run_critic
 from .drafter import draft_all, draft_segment, ensure_chapters
@@ -52,6 +53,47 @@ app = typer.Typer(
     context_settings={"help_option_names": ["-h", "--help"]},
 )
 console = Console()
+
+
+@app.callback()
+def request_options(ctx: typer.Context,
+                    batch: bool | None = typer.Option(None, "--batch/--no-batch", help="Use Anthropic Message Batches; default streaming or FORAGE_ANTHROPIC_BATCH.")):
+    from .llm import batch_mode
+    ctx.with_resource(batch_mode(batch))
+
+
+@app.command("batch-status")
+def batch_status(state_dir: Path = typer.Option(..., help="The .batches directory printed by generation.")):
+    """List local batch jobs without contacting the provider."""
+    from .anthropic_batch import BatchStore
+    console.print_json(data=BatchStore(state_dir, None).status())
+
+
+@app.command("batch-retry")
+def batch_retry(job_id: str, state_dir: Path = typer.Option(...)):
+    """Allow known failed requests to be submitted by the next generation run."""
+    from .anthropic_batch import BatchStore
+    try:
+        count = BatchStore(state_dir, None).retry_failed(job_id)
+    except (ValueError, OSError, RuntimeError) as error:
+        console.print(str(error), style="red", markup=False)
+        raise typer.Exit(1)
+    console.print(f"Released {count} failed requests. No generation was submitted.")
+
+
+@app.command("batch-attach")
+def batch_attach(job_id: str, batch_id: str, state_dir: Path = typer.Option(...)):
+    """Recover an ambiguous submission using its verified Anthropic batch ID."""
+    import anthropic
+    from .anthropic_batch import BatchStore
+    workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID")
+    client = anthropic.Anthropic(default_headers={"anthropic-workspace-id": workspace} if workspace else {})
+    try:
+        BatchStore(state_dir, client).attach(job_id, batch_id)
+    except (ValueError, OSError, RuntimeError) as error:
+        console.print(str(error), style="red", markup=False)
+        raise typer.Exit(1)
+    console.print("Attached existing provider batch. Rerun generation to retrieve its results.")
 
 
 @app.command()
@@ -243,9 +285,9 @@ def book_critique_cmd(
     console.print(Panel(tally, title="counts"))
     t = Table(title="per-sentence verdicts", show_lines=False)
     t.add_column("#", width=3)
-    t.add_column("status", width=10)
+    t.add_column("status", min_width=10)
     t.add_column("note / evidence", max_width=90)
-    sev_color = {"present": "green", "missing": "red", "distorted": "yellow"}
+    sev_color = {"present": "green", "missing": "red", "distorted": "yellow", "planned_omission": "cyan"}
     for f in result["findings"]:
         s = f.get("status", "?")
         line = (f.get("note") or f.get("evidence", ""))[:200]
@@ -650,15 +692,197 @@ def _render_assembly(r) -> None:
 
 
 @app.command()
+def dramatize(
+    book_id: str,
+    chapter_id: str = typer.Argument(..., help="One abridged chapter/segment ID, e.g. 006."),
+    workspace: Path | None = typer.Option(None, help="Workspace containing books/ and work/."),
+    execute: bool = typer.Option(False, "--execute", help="Generate this script using a paid model call when needed."),
+    model: str | None = typer.Option(None, help="Model provider:id; normal FORAGE model overrides apply."),
+    max_tokens: int | None = typer.Option(None, min=512, max=128000, help="Maximum response tokens; default is set by the prompt."),
+    force: bool = typer.Option(False, "--force", help="Regenerate and replace an existing script, including manual edits."),
+    batch: bool | None = typer.Option(None, "--batch/--no-batch", help="Use Anthropic Message Batches for this script."),
+) -> None:
+    """Adapt ONE abridged chapter into a radio-play script. Default: free preview.
+
+    Writes separate JSON and readable text under work/<book>/radio_play/chapters/.
+    Includes speakers, unspoken directions and source paragraph references.
+    Does not generate audio or process other chapters.
+    """
+    from .dramatize import dramatize_chapter
+    try:
+        book = load_book(book_id, workspace=workspace, create=False)
+        from .llm import batch_mode
+        with batch_mode(batch):
+            result = dramatize_chapter(book, chapter_id, execute=execute, model=model,
+                                      max_tokens=max_tokens, force=force)
+    except (ValueError, OSError, RuntimeError) as error:
+        console.print(str(error), style="red", markup=False)
+        raise typer.Exit(1)
+    console.print(f"Chapter {chapter_id}: {result['status']}", markup=False)
+    console.print(f"Source: {book.work_dir / result['source']['path']}", markup=False)
+    console.print(f"Model: {result['model']}; input: {result['input_words']} words; output limit: {result['max_tokens']} tokens", markup=False)
+    console.print(f"Script: {result['script_path']}\nReadable script: {result['text_path']}", markup=False)
+    if "uncertain_beats" in result:
+        console.print(f"Uncertain speaker assignments: {result['uncertain_beats']}; review notes: {result['review_notes']}")
+    if not execute:
+        console.print("Preview only; no files written or model calls made. Use --execute to generate or export.")
+
+
+@app.command("dramatize-revise")
+def dramatize_revise(
+    book_id: str,
+    chapter_id: str,
+    revision: Path = typer.Argument(..., help="Editorial JSON containing the revised script and source hashes."),
+    workspace: Path | None = typer.Option(None, help="Workspace containing books/ and work/."),
+    execute: bool = typer.Option(False, "--execute", help="Archive the previous script and save the revised one."),
+) -> None:
+    """Validate or apply an authored script revision without a model call."""
+    from .dramatize import apply_script_revision
+
+    try:
+        book = load_book(book_id, workspace=workspace, create=False)
+        editorial_input = json.loads(revision.read_text(encoding="utf-8"))
+        artifact = apply_script_revision(book, chapter_id, editorial_input, execute=execute)
+    except (ValueError, OSError, RuntimeError) as error:
+        console.print(str(error), style="red", markup=False)
+        raise typer.Exit(1)
+    status = "saved" if execute else "validated (preview)"
+    console.print(f"Chapter {chapter_id} revision {status} for source {artifact['source']['sha256']}", markup=False)
+
+
+@app.command("dramatize-sound")
+def dramatize_sound(
+    book_id: str,
+    chapter_id: str,
+    workspace: Path | None = typer.Option(None, help="Workspace containing books/ and work/."),
+    execute: bool = typer.Option(False, "--execute", help="Use the model to revise the sound effects."),
+    model: str | None = typer.Option(None, help="Sound design model in provider:model format."),
+    max_tokens: int | None = typer.Option(None, min=512, max=128000, help="Maximum response tokens."),
+    batch: bool = typer.Option(True, "--batch/--no-batch", help="Use Anthropic Message Batches."),
+    casting: Path | None = typer.Option(None, help="Casting JSON used to prepare the dialogue."),
+    max_chars: int | None = typer.Option(None, min=1, max=2000, help="Dialogue character limit used for the recordings."),
+    force: bool = typer.Option(False, "--force", help="Plan a fresh sound-design pass even if the last pass is reusable."),
+    action_target: list[str] | None = typer.Option(
+        None, "--action-target", help="Revise only this action to meet a minimum duration. Repeat CUE_ID=SECONDS.",
+    ),
+    levels_only: bool = typer.Option(False, "--levels-only", help="Revise only effect gain and foreground settings."),
+) -> None:
+    """Preview or regenerate the sound effects in one existing dramatic script."""
+    from .dramatize import refresh_sound_effects
+    from .llm import batch_mode
+
+    try:
+        targets = {}
+        for requirement in action_target or []:
+            cue_id, separator, seconds = requirement.partition("=")
+            if not cue_id or not separator or not seconds:
+                raise ValueError("each --action-target must be CUE_ID=SECONDS")
+            if cue_id in targets:
+                raise ValueError(f"duplicate action target for {cue_id}")
+            targets[cue_id] = float(seconds)
+        book = load_book(book_id, workspace=workspace, create=False)
+        with batch_mode(batch):
+            result = refresh_sound_effects(book, chapter_id, execute=execute, model=model, max_tokens=max_tokens,
+                                           casting=casting, max_chars=max_chars, force=force, action_targets=targets,
+                                           levels_only=levels_only)
+    except (ValueError, OSError, RuntimeError) as error:
+        console.print(str(error), style="red", markup=False)
+        raise typer.Exit(1)
+    console.print(f"Chapter {chapter_id}: {result['status']}. "
+                  f"{result['scene_count']} scenes and {result['effect_count']} cues in the script.")
+    if levels_only:
+        console.print("Only effect gain and foreground settings are in scope.")
+    else:
+        console.print(f"Recorded dialogue timing for {result['timed_scenes']} scenes.")
+    console.print(f"Model: {result['model']}; input: {result['input_bytes']} bytes; "
+                  f"output limit: {result['max_tokens']} tokens.", markup=False)
+    for cue_id, seconds in result["action_targets"].items():
+        console.print(f"{cue_id} requires at least {seconds:g} seconds of playback.", markup=False)
+    if execute:
+        console.print(result["script_path"], markup=False)
+    elif result["status"] != "no_effects":
+        console.print("Preview only. Use --execute to generate the cue revision.")
+
+
+@app.command("radio-play-audio")
+def radio_play_audio(
+    book_id: str,
+    chapter_id: str,
+    workspace: Path | None = typer.Option(None, help="Workspace containing books/ and work/."),
+    casting: Path | None = typer.Option(None, help="Casting JSON, defaults to work/<book>/radio_play/casting.json."),
+    max_chars: int = typer.Option(2000, min=1, max=2000, help="Maximum dialogue characters per request."),
+    execute: bool = typer.Option(False, "--execute", help="Use ElevenLabs to generate any missing clips."),
+) -> None:
+    """Preview or prepare a chapter's dialogue and sound-effect clips."""
+    from .radio_play_audio import prepare_radio_play
+
+    try:
+        book = load_book(book_id, workspace=workspace, create=False)
+        plan = prepare_radio_play(book, chapter_id, casting=casting, max_chars=max_chars, execute=execute)
+    except (ValueError, OSError, RuntimeError) as error:
+        console.print(str(error), style="red", markup=False)
+        raise typer.Exit(1)
+    dialogue = sum(len(scene["dialogue"]) for scene in plan["scenes"])
+    effects = sum(len(scene["effects"]) for scene in plan["scenes"])
+    opening = sum(len(item["dialogue"]) for item in plan["opening"])
+    console.print(f"Chapter {chapter_id}: {opening} opening clips, {len(plan['scenes'])} scenes, "
+                  f"{dialogue} dialogue clips, {effects} sound cues.")
+    console.print(", ".join(f"{status} {count}" for status, count in plan["counts"].items()))
+    for check in plan["action_timing"]:
+        status = check["status"]
+        if status == "review" and check["blocks_generation"]:
+            status = "blocks new effect synthesis"
+        console.print(f"{check['cue_id']} ({status}): {check['reason']}.", markup=False)
+    if plan["unassigned_roles"]:
+        console.print(f"Unassigned roles: {', '.join(plan['unassigned_roles'])}", markup=False)
+    if execute:
+        console.print(plan["manifest_path"], markup=False)
+    else:
+        console.print("Preview only. Use --execute to prepare the clips.")
+
+
+@app.command("radio-play-mix")
+def radio_play_mix(
+    book_id: str,
+    chapter_id: str,
+    workspace: Path | None = typer.Option(None, help="Workspace containing books/ and work/."),
+) -> None:
+    """Mix a chapter's prepared clips into an MP3 with FFmpeg."""
+    from .radio_play_mix import mix_radio_play
+
+    try:
+        book = load_book(book_id, workspace=workspace, create=False)
+        result = mix_radio_play(book, chapter_id)
+    except (ValueError, OSError, RuntimeError) as error:
+        console.print(str(error), style="red", markup=False)
+        raise typer.Exit(1)
+    console.print(f"Mixed chapter {chapter_id}, {result['duration_seconds']:.1f} seconds.")
+    console.print(result["path"], markup=False)
+    review = sum(any(item.get(check, {}).get("status") == "review" for check in ("audibility", "action_timing"))
+                 for scene in result["scenes"] for item in scene["effects"])
+    if review:
+        console.print(f"{review} sound cues flagged for mix review. {result['timeline_path']}", markup=False)
+    for scene in result["scenes"]:
+        for cue in scene["effects"]:
+            audibility = cue.get("audibility", {})
+            if audibility.get("status") == "review":
+                seconds = scene["start_seconds"] + cue["start_seconds"]
+                deficit = -audibility["clearance_db"]
+                console.print(f"{cue['cue_id']} in {scene['title']} at {seconds:.2f}s "
+                              f"is {deficit:.2f} dB below the audibility target.", markup=False)
+
+
+@app.command()
 def audiobook(
     book_id: str,
+    workspace: Path | None = typer.Option(None, help="Workspace containing the intended books/ and work/ edition."),
     voice_id: str | None = typer.Option(
         None, "--voice-id",
         help="ElevenLabs voice id. Overrides books/<book>/metadata.json.",
     ),
     input_path: Path | None = typer.Option(
         None, "--input",
-        help="Text file to narrate. Defaults to books/<book>/abridgment.txt.",
+        help="Text file to narrate. Defaults to the selected workspace abridgment; conflicting copies require --input.",
     ),
     output_dir: Path | None = typer.Option(
         None, "--output-dir",
@@ -666,7 +890,7 @@ def audiobook(
     ),
     model: str | None = typer.Option(
         None, "--model",
-        help="ElevenLabs model id. Defaults to metadata audiobook.model, "
+        help="ElevenLabs model id. Defaults to metadata audiobook.model_id (or model), "
              f"FORAGE_AUDIOBOOK_MODEL, or {DEFAULT_MODEL}.",
     ),
     output_format: str | None = typer.Option(
@@ -701,8 +925,8 @@ def audiobook(
         None, "--speed",
         help="Optional ElevenLabs speed setting.",
     ),
-    speaker_boost: bool = typer.Option(
-        True, "--speaker-boost/--no-speaker-boost",
+    speaker_boost: bool | None = typer.Option(
+        None, "--speaker-boost/--no-speaker-boost",
         help="Send use_speaker_boost in voice settings.",
     ),
     seed: int | None = typer.Option(
@@ -713,21 +937,21 @@ def audiobook(
         None, "--language-code",
         help="Optional language code for multilingual models.",
     ),
-    text_normalization: str = typer.Option(
-        "auto", "--text-normalization",
+    text_normalization: str | None = typer.Option(
+        None, "--text-normalization",
         help="ElevenLabs apply_text_normalization value.",
     ),
-    enable_logging: bool = typer.Option(
-        True, "--enable-logging/--zero-retention",
+    enable_logging: bool | None = typer.Option(
+        None, "--enable-logging/--zero-retention",
         help="Disable logging only for accounts that support zero retention; "
-             "request-id stitching is disabled with --zero-retention.",
+             "continuity uses neighboring text, never saved request IDs.",
     ),
-    stitch: bool = typer.Option(
-        True, "--stitch/--no-stitch",
-        help="Send neighboring text and prior request ids for long-form flow.",
+    stitch: bool | None = typer.Option(
+        None, "--stitch/--no-stitch",
+        help="Send bounded neighboring text within each chapter for continuity.",
     ),
-    combine: bool = typer.Option(
-        True, "--combine/--no-combine",
+    combine: bool | None = typer.Option(
+        None, "--combine/--no-combine",
         help="Require a combined published MP3 using ffmpeg; --no-combine produces separate chunks.",
     ),
     overwrite: bool = typer.Option(
@@ -757,129 +981,35 @@ def audiobook(
     work/<book>/audiobook/. --combine requires ffmpeg and publishes
     books/<book>/audiobook.mp3; incomplete combined output exits nonzero.
     """
-    book = load_book(book_id)
     try:
-        config = _audiobook_config(book.metadata)
-    except AudiobookError as e:
-        console.print(f"[red]{e}[/red]")
-        raise typer.Exit(code=1)
-    settings = _voice_settings(
-        stability=stability,
-        similarity_boost=similarity_boost,
-        style=style,
-        speed=speed,
-        speaker_boost=speaker_boost,
-    )
-    try:
-        resolved_voice = voice_id or config.get("voice_id")
-        resolved_model = (
-            model
-            or config.get("model")
-            or os.environ.get("FORAGE_AUDIOBOOK_MODEL")
-            or DEFAULT_MODEL
-        )
-        resolved_format = (
-            output_format
-            or config.get("output_format")
-            or os.environ.get("FORAGE_AUDIOBOOK_OUTPUT_FORMAT")
-            or DEFAULT_OUTPUT_FORMAT
-        )
-        resolved_max_chars = (
-            max_chars
-            or _int_config(config.get("max_chars"), "audiobook.max_chars")
-            or _int_env("FORAGE_AUDIOBOOK_MAX_CHARS", DEFAULT_MAX_CHARS)
-        )
-        resolved_context_chars = (
-            context_chars
-            if context_chars is not None
-            else _int_config(
-                config.get("context_chars"), "audiobook.context_chars"
-            )
-            or 1200
-        )
-    except AudiobookError as e:
-        console.print(f"[red]{e}[/red]")
-        raise typer.Exit(code=1)
-
-    console.print(f"[dim]source:[/dim] {input_path or 'abridgment.txt'}")
-    console.print(f"[dim]voice: [/dim] {resolved_voice or 'unset'}")
-    console.print(f"[dim]model: [/dim] {resolved_model}")
-    try:
+        book = load_book(book_id, workspace=workspace) if workspace is not None else load_book(book_id)
+        voice_overrides = {key: value for key, value in {
+            "stability": stability, "similarity_boost": similarity_boost,
+            "style": style, "speed": speed, "use_speaker_boost": speaker_boost,
+        }.items() if value is not None}
+        settings = resolve_audio_settings(book.metadata, {
+            "voice_id": voice_id, "model_id": model, "output_format": output_format,
+            "max_chars": max_chars, "context_chars": context_chars,
+            "voice_settings": voice_overrides, "seed": seed, "language_code": language_code,
+            "apply_text_normalization": text_normalization, "enable_logging": enable_logging,
+            "stitch": stitch, "combine": combine,
+        })
+        source = input_path or default_abridgment_path(book)
+        console.print(f"[dim]source:[/dim] {source.resolve()}")
+        console.print(f"[dim]output:[/dim] {(output_dir or book.work_dir / 'audiobook').resolve()}")
+        console.print(f"[dim]voice: [/dim] {settings['voice_id'] or 'unset'}")
+        console.print(f"[dim]model: [/dim] {settings['model_id']}")
         result = generate_audiobook(
-            book,
-            voice_id=resolved_voice,
-            input_path=input_path,
-            output_dir=output_dir,
-            model_id=resolved_model,
-            output_format=resolved_format,
-            max_chars=resolved_max_chars,
-            context_chars=resolved_context_chars,
-            voice_settings=settings,
-            seed=seed,
-            language_code=language_code,
-            apply_text_normalization=text_normalization,
-            enable_logging=enable_logging,
-            stitch=stitch,
-            combine=combine,
-            overwrite=overwrite,
-            dry_run=dry_run,
-            limit=limit,
-            timeout=timeout,
-            retries=retries,
+            book, input_path=source, output_dir=output_dir, **settings,
+            overwrite=overwrite, dry_run=dry_run, limit=limit, timeout=timeout, retries=retries,
         )
-    except AudiobookError as e:
-        console.print(f"[red]{e}[/red]")
+    except (AudiobookError, ValueError, OSError) as error:
+        console.print(f"[red]{error}[/red]")
         raise typer.Exit(code=1)
-
     _render_audiobook(result, dry_run=dry_run)
     if result.error_count or result.combine_error:
         raise typer.Exit(code=1)
 
-
-def _audiobook_config(metadata: dict) -> dict:
-    raw = metadata.get("audiobook") or {}
-    if not isinstance(raw, dict):
-        raise AudiobookError("metadata field 'audiobook' must be an object")
-    return raw
-
-
-def _int_config(value, field: str) -> int | None:
-    if value is None:
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError) as e:
-        raise AudiobookError(f"metadata field {field} must be an integer") from e
-
-
-def _int_env(name: str, default: int) -> int:
-    value = os.environ.get(name)
-    if value is None:
-        return default
-    try:
-        return int(value)
-    except ValueError as e:
-        raise AudiobookError(f"environment variable {name} must be an integer") from e
-
-
-def _voice_settings(
-    *,
-    stability: float | None,
-    similarity_boost: float | None,
-    style: float | None,
-    speed: float | None,
-    speaker_boost: bool,
-) -> dict | None:
-    settings: dict[str, float | bool] = {"use_speaker_boost": speaker_boost}
-    if stability is not None:
-        settings["stability"] = stability
-    if similarity_boost is not None:
-        settings["similarity_boost"] = similarity_boost
-    if style is not None:
-        settings["style"] = style
-    if speed is not None:
-        settings["speed"] = speed
-    return settings
 
 
 def _render_audiobook(r, *, dry_run: bool) -> None:
@@ -1692,9 +1822,19 @@ def _render_validation(r) -> None:
                     + (f" ({r.signature_ambiguous} ambiguous)"
                        if r.signature_ambiguous else ""))
     summary.add_row("motifs depleted", f"{r.depleted_motifs}/{len(r.book_motif)}")
+    structure_warnings = [(s.segment_id, w) for s in r.per_segment
+                          for w in (s.structure or {}).get('warnings', [])]
+    if structure_warnings:
+        summary.add_row("typography advisories", str(len(structure_warnings)))
     if r.book_style and r.book_style.flags:
         summary.add_row("style flags", "; ".join(r.book_style.flags))
     console.print(Panel(summary, title="validation"))
+    if structure_warnings:
+        t = Table(title="Typography (advisory only)")
+        t.add_column("Chapter"); t.add_column("Source line"); t.add_column("Review")
+        for sid, warning in structure_warnings:
+            t.add_row(sid, str(warning['source_line']), warning['message'])
+        console.print(t)
 
     # Per-segment signature status (show misses only to keep concise)
     problematic = [s for s in r.per_segment
@@ -1759,6 +1899,7 @@ def production_run(
     book_id: str,
     execute: bool = typer.Option(False, "--execute", help="Execute planned generation; may spend provider credits. Default is a free preview."),
     outputs: str = typer.Option("text", help="Comma-separated text,audio,graphic. Text is always required."),
+    batch: bool | None = typer.Option(None, "--batch/--no-batch", help="Use Anthropic Message Batches; wait for saved jobs to finish."),
     workspace: Path | None = typer.Option(None, help="Workspace containing books/ and writable work/."),
     adopt_existing: bool = typer.Option(False, help="Explicitly adopt validated legacy drafts under current source/settings; provenance remains user-adopted."),
     model: str | None = typer.Option(None, help="Text model provider:id; environment model routing still takes precedence."),
@@ -1775,7 +1916,7 @@ def production_run(
     audio_model: str | None = typer.Option(None, help="ElevenLabs model ID."),
     audio_format: str | None = typer.Option(None, help="ElevenLabs output format, e.g. mp3_44100_128."),
     audio_max_chars: int | None = typer.Option(None, min=1000, help="Narration request chunk limit."),
-    audio_combine: bool = typer.Option(True, "--audio-combine/--audio-chunks-only", help="Combined output requires successful ffmpeg; chunks-only is an explicit complete mode."),
+    audio_combine: bool | None = typer.Option(None, "--audio-combine/--audio-chunks-only", help="Combined output requires successful ffmpeg; chunks-only is an explicit complete mode."),
     graphic_provider: str = typer.Option("openai", help="Image provider (currently openai)."),
     graphic_model: str = typer.Option("gpt-image-1", help="GPT Image model ID."),
     graphic_storyboard_model: str | None = typer.Option(None, help="Storyboard text model provider:id."),
@@ -1811,6 +1952,7 @@ def production_run(
     except (ValueError, OSError, RuntimeError) as error:
         console.print(f"[red]{error}[/red]")
         raise typer.Exit(1)
+    console.print(f"Anthropic transport: {result.get('anthropic_transport', 'stream')}")
     table = Table("Stage", "Status", "Reason")
     for name, row in result["stages"].items():
         table.add_row(name, row["status"], row["reason"])

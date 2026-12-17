@@ -33,7 +33,7 @@ def origin_revision(book, state):
     path = book.work_dir / 'full_run_result.json'
     if path.exists() and not state.get('draft_units'):
         result = read_json(path)
-        if result.get('status') != 'complete':
+        if result.get('execution_status', result.get('status')) != 'complete':
             raise ValueError('Full run is not complete')
         return result['review_revision']
     return None

@@ -35,7 +35,7 @@ from urllib.parse import urlencode, urlsplit
 
 from fastapi import (Body, Cookie, Depends, FastAPI, HTTPException, Request,
                      Response)
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .auth import (COOKIE_NAME, AuthConfig, LoginLimiter, RateLimiter, Session,
@@ -249,10 +249,16 @@ def create_app(artifacts: ArtifactStore | None = None,
     def release_page(book_id: str) -> FileResponse:
         return shell()
 
+    reader_html = (STATIC_DIR / 'reader.html').read_text(encoding='utf-8')
+    for asset in ('reader.css', 'reader.js'):
+        url = f'/static/{asset}'
+        version = hashlib.sha256((STATIC_DIR / asset).read_bytes()).hexdigest()[:16]
+        reader_html = reader_html.replace(f'"{url}"', f'"{url}?v={version}"')
+
     @app.get('/read', include_in_schema=False)
     @app.get('/read/{book_id}', include_in_schema=False)
-    def reading_page() -> FileResponse:
-        return FileResponse(STATIC_DIR / 'reader.html', headers={'Cache-Control': 'no-cache'})
+    def reading_page() -> HTMLResponse:
+        return HTMLResponse(reader_html, headers={'Cache-Control': 'no-cache'})
 
     @app.get('/terms', include_in_schema=False)
     def terms_page() -> FileResponse:
@@ -382,14 +388,23 @@ def create_app(artifacts: ArtifactStore | None = None,
             query['revision'] = book['publication_revision']
         book['reading_url'] = f'/read/{book_id}?{urlencode(query)}'
         book['download_url'] = f'/api/books/{book_id}/reading.txt?{urlencode(query)}'
+        manifest = selected._revisions.get(book_id)
+        audio_path = 'audiobook/audiobook.mp3'
+        book['audiobook_url'] = (
+            f'/api/books/{book_id}/revisions/{manifest["revision"]}/assets/{audio_path}'
+            if manifest and 'audio' in manifest['selected_outputs']
+            and any(item['path'] == audio_path for item in manifest['outputs'])
+            else None
+        )
         return book
 
     @app.get('/api/books/reading')
     def reading_library() -> dict:
         books = []
+        channel = 'release' if artifacts.hosted is not None else None
         for book_id in artifacts.book_ids():
             try:
-                selected = artifacts.selected(book_id)
+                selected = artifacts.selected(book_id, channel=channel)
                 book = reading_payload(book_id, selected)
             except FileNotFoundError:
                 continue
@@ -400,7 +415,7 @@ def create_app(artifacts: ArtifactStore | None = None,
                     continue
                 raise
             books.append({key: book[key] for key in (
-                'book_id', 'title', 'author', 'word_count', 'reading_url', 'download_url')})
+                'book_id', 'title', 'author', 'word_count', 'reading_url', 'download_url', 'audiobook_url')})
         return {'books': books}
 
     @app.get('/api/books/{book_id}/reading')

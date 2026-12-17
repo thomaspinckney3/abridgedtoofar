@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import copy
+from ..text_structure import paragraph_styles
 import json
 import os
 import re
@@ -121,16 +122,8 @@ _DIAG_STOPWORDS = {
     "not", "of", "on", "or", "she", "that", "the", "their", "them", "this",
     "to", "was", "we", "were", "with", "you",
 }
-_DIALOGUE_QUOTE_START = ("\"", "\u201c", "'")
-_DIALOGUE_ATTRIBUTION_RE = re.compile(
-    r"\b("
-    r"said|asked|cried|replied|answered|murmured|whispered|called|returned|"
-    r"continued|remarked|exclaimed|shouted|protested|explained|began|resumed|"
-    r"observed|suggested|declared|added|told|interrupted|ejaculated|"
-    r"hinted|pressed|retorted|inquired|demanded|insisted|admitted"
-    r")\b",
-    re.IGNORECASE,
-)
+_DIALOGUE_QUOTES = {'"': '"', '\u201c': '\u201d', "'": "'", '\u2018': '\u2019'}
+_DIALOGUE_QUOTE_START = tuple(_DIALOGUE_QUOTES)
 
 
 def _diag_text_key(text: Any) -> str:
@@ -229,21 +222,37 @@ def _attach_diagnostics(blocks: list[dict], diagnostics: list[dict]) -> list[dic
     return unmatched
 
 
-def _quote_span_count(text: str) -> int:
-    straight = text.count("\"") // 2
-    curly = min(text.count("\u201c"), text.count("\u201d"))
-    return max(straight, curly)
+def _dialogue_narration(text: str) -> str | None:
+    """Return words outside speech, or None when quote boundaries are uncertain.
+
+    Attribution can use any verb or an action beat. A word such as 'said'
+    inside a character's speech provides no evidence of speaker attribution.
+    """
+    closing = None
+    outside = []
+    for i, char in enumerate(text):
+        if char in {"'", '\u2019'} and i and i + 1 < len(text) and text[i - 1].isalnum() and text[i + 1].isalnum():
+            if closing is None:
+                outside.append(char)
+            continue
+        if char == '"' and i and text[i - 1] == '\\':
+            continue
+        if closing is not None:
+            if char == closing:
+                closing = None
+        elif char in _DIALOGUE_QUOTES:
+            closing = _DIALOGUE_QUOTES[char]
+        else:
+            outside.append(char)
+    return None if closing is not None else ''.join(outside)
 
 
 def _looks_like_unattributed_dialogue(text: Any) -> bool:
     s = str(text or "").strip()
     if not s or not s.startswith(_DIALOGUE_QUOTE_START):
         return False
-    if _DIALOGUE_ATTRIBUTION_RE.search(s):
-        return False
-    if _quote_span_count(s) >= 2:
-        return True
-    return len(s.split()) <= 45
+    narration = _dialogue_narration(s)
+    return narration is not None and not any(c.isalpha() for c in narration)
 
 
 def _dialogue_lint_diagnostics(book_id: str, segment_id: str,
@@ -269,27 +278,28 @@ def _dialogue_lint_diagnostics(book_id: str, segment_id: str,
     for run in runs:
         if len(run) < 3:
             continue
-        source_contexts = [source_by_draft.get(idx, "") for idx in run]
-        if not any(_DIALOGUE_ATTRIBUTION_RE.search(src) for src in source_contexts):
+        changed_context = [idx for idx in run
+                           if _diag_text_key(source_by_draft.get(idx, '')) != _diag_text_key(draft_paras[idx])
+                           and (narration := _dialogue_narration(source_by_draft.get(idx, ''))) is not None
+                           and any(c.isalpha() for c in narration)]
+        if not changed_context:
             continue
-        severity = "blocker"
-        first = run[0]
-        excerpt = "\n\n".join(draft_paras[idx].strip() for idx in run[:3])
-        source_excerpt = "\n\n".join(src.strip() for src in source_contexts if src.strip())
+        first = changed_context[0]
+        excerpt = draft_paras[first].strip()
+        source_excerpt = source_by_draft[first].strip()
         findings.append({
             "source": "dialogue-lint",
             "class": "unattributed_dialogue",
-            "severity": severity,
+            "severity": "major",
             "segment_id": segment_id,
             "pair": "",
             "draft_passage": excerpt[:600],
             "source_has": source_excerpt[:600],
             "reason": (
-                f"Draft paragraphs {first}-{run[-1]} form a run of {len(run)} "
-                    f"adjacent quote-led dialogue turns with no explicit speaker "
-                    f"attribution, while the aligned source has attribution or "
-                    f"action beats. Add compact tags or action beats where speaker "
-                    f"identity is not obvious."
+                f"Abridged paragraphs {run[0] + 1}-{run[-1] + 1} form a run of {len(run)} "
+                f"quote-only dialogue paragraphs. Source narration was removed at "
+                f"paragraph {first + 1}. Check whether the lost attribution or action "
+                f"beat makes the speaker unclear."
             ),
             "name": "",
             "alias": "",
@@ -814,6 +824,7 @@ class ArtifactStore:
             return None
         src_paras: list[str] = alignment.get("source_paragraphs", [])
         draft_paras: list[str] = alignment.get("draft_paragraphs", [])
+        typography = paragraph_styles(draft_paras)
         titles = self._segment_titles(book_id)
         comparisons = source_comparisons(alignment)
 
@@ -826,7 +837,7 @@ class ArtifactStore:
             note_raw = str(m.get("note", "")).strip()
             note_key = _note_key(note_raw)
             comparison = comparisons[idx]
-            used_src.update(source['index'] for source in comparison['sources'])
+            used_src.update(source['index'] for source in comparison['sources'] if not source.get('omitted'))
             draft_text = draft_paras[idx]
 
             blocks.append({
@@ -834,6 +845,7 @@ class ArtifactStore:
                 "note": note_raw or note_key,
                 "note_key": note_key,
                 "draft": draft_text,
+                "typography": typography[idx],
                 "anchor": anchor_hash(draft_text),
                 "sources": comparison['sources'],
                 "source_addition_html": comparison['addition_html'],

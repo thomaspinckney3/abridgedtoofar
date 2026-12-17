@@ -59,7 +59,7 @@ def _relative(value: Any) -> str:
 def _allowed_output(path: str) -> None:
     parts = PurePosixPath(path).parts
     forbidden = {
-        "publications", ".replay_cache", "editorial", "books", "revision.json",
+        "publications", ".replay_cache", ".batches", "editorial", "books", "revision.json",
         "review_current.json", "release_current.json", "production_state.json",
         "llm_calls.jsonl",
     }
@@ -146,6 +146,9 @@ def _media(index: Any, root: Path, book_id: str, text_revision: str,
         if target.get("text_path") is not None:
             if files.get(target["text_path"]) != target.get("text_sha256"):
                 raise ValueError(f"media narration text is absent from the inventory: {target['id']}")
+        if target.get("timing_path") is not None:
+            if files.get(target["timing_path"]) != target.get("timing_sha256"):
+                raise ValueError(f"media timing is absent from the inventory: {target['id']}")
     if kinds != set(selected) - {"text"}:
         raise ValueError("media targets must exactly cover the selected media output kinds")
     return checked

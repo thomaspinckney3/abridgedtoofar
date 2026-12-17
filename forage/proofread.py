@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 from .artifacts import Book, read_json
+from .text_structure import paragraph_styles
 
 
 _CSS = """
@@ -43,6 +44,9 @@ h2 .meta { font-size: 0.7em; color: var(--muted); font-weight: normal; }
 .block.compressed  { background: var(--compressed); border-color: #c8a84d; }
 .block.unsupported { background: var(--unsupported); border-color: #c87070; }
 .draft { font-size: 1.02em; }
+.typography-lineated, .typography-literal { white-space: pre-wrap; }
+.typography-literal { font-family: monospace; overflow-x: auto; }
+.text-section-break { width: 4rem; margin: 2em auto; border: 0; border-top: 1px solid currentColor; }
 .note { font-size: 0.8em; color: var(--muted); margin-bottom: 0.3em;
         text-transform: uppercase; letter-spacing: 0.04em; }
 .source { margin-top: 0.8em; padding-left: 1em; border-left: 2px dotted #aaa;
@@ -423,6 +427,32 @@ def source_comparisons(alignment: dict) -> dict[int, dict]:
                             for i in draft_sources[current]],
                 'draft_paras': ordered_drafts, 'addition_html': None,
             }
+    # Include whole-paragraph cuts beside the next retained source passage (or
+    # after the final one). Do this after comparing the aligned text so omitted
+    # prose cannot steal matches from a retained sentence. A cut appears once,
+    # even when its neighboring source is split across several draft paragraphs.
+    ordered_sources = sorted(source_drafts)
+    next_position = 0
+    for i, source in enumerate(sources):
+        if i in source_drafts:
+            continue
+        while next_position < len(ordered_sources) and ordered_sources[next_position] < i:
+            next_position += 1
+        if next_position < len(ordered_sources):
+            owner = min(source_drafts[ordered_sources[next_position]])
+        elif ordered_sources:
+            owner = max(source_drafts[ordered_sources[-1]])
+        elif comparisons:
+            owner = min(comparisons)
+        else:
+            break  # A completely absent draft is rendered by the cut-only fallback.
+        removed = _sentence_comparison([source], '')[0]
+        comparisons[owner]['sources'].append({
+            'index': i, 'text': source, **removed, 'omitted': True,
+            'comparison_note': 'Paragraph removed from abridgment.',
+        })
+    for comparison in comparisons.values():
+        comparison['sources'].sort(key=lambda source: source['index'])
     return comparisons
 
 
@@ -430,6 +460,7 @@ def _render_chapter(alignment: dict) -> str:
     sid = alignment["segment_id"]
     src_paras = alignment["source_paragraphs"]
     draft_paras = alignment["draft_paragraphs"]
+    typography = paragraph_styles(draft_paras)
     mapping = alignment["mapping"]
     comparisons = source_comparisons(alignment)
 
@@ -458,7 +489,12 @@ def _render_chapter(alignment: dict) -> str:
         parts.append(f'<div class="block {note_key}">')
         parts.append(f'  <div class="note">{html.escape(note_raw or note_key)} · draft [{idx}]</div>')
 
-        parts.append(f'  <div class="draft">{html.escape(draft_text)}</div>')
+        style = typography[idx]
+        if style == 'section-break':
+            parts.append('<hr class="text-section-break" aria-label="Section break">')
+        else:
+            extra_class = '' if style == 'prose' else f' typography-{style}'
+            parts.append(f'  <div class="draft{extra_class}">{html.escape(draft_text)}</div>')
         comparison = comparisons[idx]
         parts.append('  <div class="source"><div class="diff-label">Source comparison</div>')
         if len(comparison['draft_paras']) > 1:
@@ -474,11 +510,10 @@ def _render_chapter(alignment: dict) -> str:
         parts.append('  </div>')
         parts.append('</div>')
 
-    # Collapsible section showing source paragraphs that no draft paragraph
-    # references — i.e. what got cut.
+    # With no draft blocks, show the source-only comparison openly as well.
     unused = [i for i in range(len(src_paras)) if i not in used_src_ids]
     if unused:
-        parts.append(f'<details class="unused"><summary>{len(unused)} source paragraphs '
+        parts.append(f'<details class="unused" open><summary>{len(unused)} source paragraphs '
                      f'not mapped to any draft paragraph (cut material)</summary>')
         for si in unused:
             parts.append(f'  <div class="unused-para"><span class="para-id">src [{si}]</span>'

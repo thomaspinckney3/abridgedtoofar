@@ -12,7 +12,7 @@ _HASH = re.compile(r"[0-9a-f]{64}\Z")
 
 
 def target_revision(target: dict) -> str:
-    return digest({k: v for k, v in target.items() if k not in {"revision", "path", "text_path"}})
+    return digest({k: v for k, v in target.items() if k not in {"revision", "path", "text_path", "timing_path"}})
 
 
 def validate_media_manifest(index: dict, root: Path, verify_files: bool = True) -> dict:
@@ -35,8 +35,8 @@ def validate_media_manifest(index: dict, root: Path, verify_files: bool = True) 
         allowed = {"audio/mpeg", "audio/wav", "audio/ogg", "audio/flac", "audio/mp4"} if kind == "audio" else {"image/png", "image/jpeg", "image/webp"}
         if mime not in allowed or not _HASH.fullmatch(str(target.get("revision", ""))):
             raise ValueError("invalid media type or revision")
-        for path_key, hash_key in [("path", "sha256"), ("text_path", "text_sha256")]:
-            if path_key == "text_path" and path_key not in target:
+        for path_key, hash_key in [("path", "sha256"), ("text_path", "text_sha256"), ("timing_path", "timing_sha256")]:
+            if path_key != "path" and path_key not in target and hash_key not in target:
                 continue
             path = confined_path(root, target.get(path_key))
             expected = target.get(hash_key, "")

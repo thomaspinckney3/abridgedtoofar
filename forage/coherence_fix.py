@@ -387,6 +387,9 @@ def _repair_pair(
             last_attempt = attempt + 1
             break
         except Exception as e:  # pragma: no cover - runtime resilience path
+            from .anthropic_batch import BatchError
+            if isinstance(e, BatchError):
+                raise
             last_error = str(e)
             parsed = None
             continue

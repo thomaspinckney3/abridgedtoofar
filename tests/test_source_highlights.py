@@ -209,3 +209,79 @@ def test_api_and_static_report_explain_unhighlighted_rewrites(client, artifact_t
     assert source['diff_html'] == alignment['source_paragraphs'][0]
     assert source['comparison_note'] in _render_chapter(alignment)
     assert 'without highlights' in source['comparison_note']
+
+
+def test_whole_paragraph_cuts_appear_in_place_with_each_sentence_deleted(client, artifact_tree):
+    train = ('So Tom Buchanan and his girl and I went up together to New York—or not quite together, '
+             'for Mrs. Wilson sat discreetly in another car. Tom deferred that much to the '
+             'sensibilities of those East Eggers who might be on the train.')
+    arrival = 'In New York she let four taxicabs drive away.'
+    alignment = {'segment_id': SEGMENT_ID,
+                 'source_paragraphs': ['They left the garage.', train, arrival, 'An ending. Another ending.'],
+                 'draft_paragraphs': ['They left the garage.', arrival],
+                 'mapping': [{'draft_para': 0, 'source_paras': [0], 'note': 'verbatim'},
+                             {'draft_para': 1, 'source_paras': [2], 'note': 'verbatim'}]}
+    frozen = json.dumps(alignment)
+    (artifact_tree/'work'/BOOK_ID/'alignments'/f'{SEGMENT_ID}.json').write_text(frozen)
+    chapter = client.get(f'/api/books/{BOOK_ID}/chapters/{SEGMENT_ID}').json()
+    sources = chapter['blocks'][1]['sources']
+    assert [s['index'] for s in sources] == [1, 2, 3]
+    cut = sources[0]
+    assert cut['omitted'] is True and cut['diff_html'].count('<del>') == 2
+    assert text(cut['diff_html']) == train and text(cut['diff_html'], 'del') == ''
+    assert sources[1]['diff_html'] == arrival and not sources[1].get('omitted')
+    assert [p['index'] for p in chapter['unused']] == [1, 3]  # API provenance remains honest.
+    markup = _render_chapter(alignment)
+    assert '<details class="unused"' not in markup
+    assert cut['diff_html'] in markup
+    assert markup.index(cut['diff_html']) < markup.index('src [2]')
+    assert json.dumps(alignment) == frozen
+
+
+@pytest.mark.parametrize('mapping,expected', [
+    # Leading/trailing cuts, internal gap in a merged paragraph, split source,
+    # reordered paragraphs, and a wholly unmatched draft.
+    ([{'draft_para': 0, 'source_paras': [1, 3]}], {0: [0, 1, 2, 3, 4]}),
+    ([{'draft_para': 0, 'source_paras': [1]}, {'draft_para': 1, 'source_paras': [1, 3]}],
+     {0: [0, 1], 1: [1, 2, 3, 4]}),
+    ([{'draft_para': 0, 'source_paras': [3]}, {'draft_para': 1, 'source_paras': [1]}],
+     {0: [2, 3, 4], 1: [0, 1]}),
+    ([{'draft_para': 0, 'source_paras': []}], {0: [0, 1, 2, 3, 4]}),
+])
+def test_cuts_are_shown_once_without_false_deletion_of_shared_or_moved_text(mapping, expected):
+    source = ['<script>gone</script>. Another sentence.', 'Alice woke.', 'Cut between.', 'Bob slept.', 'Last cut.']
+    drafts = [' '.join(source[i] for i in m['source_paras']) or 'New text.' for m in mapping]
+    alignment = {'source_paragraphs': source, 'draft_paragraphs': drafts, 'mapping': mapping}
+    comparisons = source_comparisons(alignment)
+    assert {i: [s['index'] for s in c['sources']] for i, c in comparisons.items()} == expected
+    used = {i for m in mapping for i in m['source_paras']}
+    cuts = [s for c in comparisons.values() for s in c['sources'] if s.get('omitted')]
+    assert sorted(s['index'] for s in cuts) == sorted(set(range(5)) - used)
+    for cut in cuts:
+        assert text(cut['diff_html']) == source[cut['index']]
+        assert text(cut['diff_html'], 'del') == ''
+        assert '<script>' not in cut['diff_html'] and '<ins>' not in cut['diff_html']
+    for c in comparisons.values():
+        for s in c['sources']:
+            if not s.get('omitted'):
+                assert '<del>' not in s['diff_html']
+
+
+def test_source_only_chapter_has_visible_deletions():
+    markup = _render_chapter({'segment_id': SEGMENT_ID, 'source_paragraphs': ['Entirely removed.'],
+                             'draft_paragraphs': [], 'mapping': []})
+    assert '<del>Entirely removed.</del>' in markup
+    assert '<details class="unused" open>' in markup
+
+
+def test_removed_paragraphs_in_browser(make_client, artifact_tree):
+    from .test_account_ui import run_browser_test
+    train = 'Mrs. Wilson sat discreetly in another car. Tom deferred that much to the East Eggers.'
+    alignment = {'segment_id': SEGMENT_ID,
+                 'source_paragraphs': ['They left the garage.', train, 'In New York she chose a taxi.',
+                                       '<script>deletedText()</script>. The last sentence.'],
+                 'draft_paragraphs': ['They left the garage.', 'In New York she chose a taxi.'],
+                 'mapping': [{'draft_para': 0, 'source_paras': [0], 'note': 'verbatim'},
+                             {'draft_para': 1, 'source_paras': [2], 'note': 'verbatim'}]}
+    (artifact_tree/'work'/BOOK_ID/'alignments'/f'{SEGMENT_ID}.json').write_text(json.dumps(alignment))
+    run_browser_test(make_client, 'source_redline_ui.cjs')

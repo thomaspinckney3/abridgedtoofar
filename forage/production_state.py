@@ -101,7 +101,14 @@ def verify_inventory(root: Path, outputs) -> bool:
 
 
 def atomic_json(path: Path, value) -> None:
-    data = canonical_json(value) + b"\n"
+    _atomic_bytes(path, canonical_json(value) + b"\n")
+
+
+def atomic_text(path: Path, text: str) -> None:
+    _atomic_bytes(path, text.encode("utf-8"))
+
+
+def _atomic_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(prefix="." + path.name + ".", dir=path.parent)
     try:

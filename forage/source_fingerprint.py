@@ -27,7 +27,37 @@ COMMON_FILES = [
 ]
 
 STAGE_FILES = {
+    "validation": ["forage/validate.py", "forage/text_structure.py"],
+    "fidelity": [
+        "forage/finding_policy.py",
+        "forage/full_run.py",
+        "forage/repair_memory.py",
+        "forage/fidelity_closure.py",
+        "forage/book_feedback.py",
+        "forage/target_revision.py",
+        "prompts/fidelity_review.md",
+    ],
+    "fidelity_repair": [
+        "forage/finding_policy.py",
+        "forage/full_run.py",
+        "forage/repair_memory.py",
+        "forage/fidelity_closure.py",
+        "forage/book_feedback.py",
+        "forage/target_revision.py",
+        "prompts/fidelity_repair.md",
+    ],
+    "dramatize": [
+        "forage/dramatize.py",
+        "forage/production_state.py",
+        "forage/json_parse.py",
+        "forage/drafter.py",
+        "forage/align.py",
+        "prompts/dramatize_chapter.md",
+        "prompts/dramatize_sound.md",
+        "prompts/dramatize_sound_cues.md",
+    ],
     "target_revision": [
+        "forage/text_structure.py",
         "forage/target_revision.py",
         "prompts/preservation_plan.md",
         "prompts/draft_fixed_target.md",
@@ -57,6 +87,11 @@ STAGE_FILES = {
     ],
     "critic:book": [
         "forage/book_critic.py",
+        "forage/book_feedback.py",
+        "forage/repair_memory.py",
+        "forage/assemble.py",
+        "forage/production_state.py",
+        "forage/target_revision.py",
         "prompts/critic_book.md",
     ],
     "cuts": [
@@ -64,6 +99,7 @@ STAGE_FILES = {
         "prompts/prepass_cuts.md",
     ],
     "draft": [
+        "forage/text_structure.py",
         "forage/drafter.py",
         "forage/motif_ledger.py",
         "forage/text_norm.py",
@@ -106,6 +142,8 @@ def stage_fingerprint_group(stage: str) -> str:
         return "draft"
     if first.startswith("coherence_fix"):
         return "coherence-fix"
+    if first == "dramatize_sound":
+        return "dramatize"
     return first
 
 

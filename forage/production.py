@@ -19,8 +19,11 @@ from .artifacts import Book, read_json
 from . import llm
 from .align import align_chapter, _alignment_current, _split_paragraphs
 from .assemble import assemble_book
-from .audiobook import generate_audiobook, DEFAULT_MODEL, DEFAULT_OUTPUT_FORMAT
-from .book_critic import run_book_critic
+from .audiobook import generate_audiobook, narration_opening
+from .audiobook import MANIFEST_VERSION as AUDIO_MANIFEST_VERSION
+from .audiobook import NARRATION_VERSION as AUDIO_NARRATION_VERSION
+from .audio_settings import resolve_audio_settings
+from .book_critic import run_book_critic, STATUSES as BOOK_CRITIC_STATUSES, _inclusion_context
 from .chapter_classifier import classify_chapters
 from .chapter_split import split_to_disk
 from .coherence import run_coherence, _coherence_segment_ids
@@ -57,7 +60,7 @@ def resolve_options(book: Book, options: dict | None = None) -> dict:
         origin = FullRunOrigin(book, origin_id)
         options.setdefault('coherence_fix', False)
         options.setdefault('model', origin.model)
-    allowed = {"outputs", "adopt_existing", "model", "models", "iterate", "max_retries",
+    allowed = {"batch", "outputs", "adopt_existing", "model", "models", "iterate", "max_retries",
                "coherence", "coherence_fix", "coherence_fix_pairs", "repair_epoch",
                "checkpoint_before_media", "continue_revision",
                "audio_voice_id", "audio_model", "audio_format", "audio_max_chars",
@@ -75,7 +78,7 @@ def resolve_options(book: Book, options: dict | None = None) -> dict:
     outputs = sorted(set(outputs) | {"text"})
     if set(outputs) - {"text", "audio", "graphic"}:
         raise ValueError("outputs must be text, audio or graphic")
-    result = {**options, "outputs": outputs, "iterate": options.get("iterate", False),
+    result = {**options, "batch": llm.batch_enabled(options.get("batch")), "outputs": outputs, "iterate": options.get("iterate", False),
               "coherence": options.get("coherence", False),
               "coherence_fix": options.get("coherence_fix", True),
               "max_retries": options.get("max_retries", 1)}
@@ -106,26 +109,14 @@ def resolve_options(book: Book, options: dict | None = None) -> dict:
         models[main + "_FALLBACK"] = llm.resolve_model_for_stage(fallback, main.lower() + "_fallback")[0]
     models["COHERENCE_FIX_FALLBACK"] = llm.resolve_model_for_stage(os.environ.get("FORAGE_COHERENCE_FIX_FALLBACK_MODEL") or "openai:gpt-6-astra", "coherence_fix_fallback")[0]
     result["resolved_models"] = models
-    audio = book.metadata.get("audiobook") or {}
-    result["audio"] = {
-        "voice_id": options.get("audio_voice_id", audio.get("voice_id")),
-        "model_id": options.get("audio_model", audio.get("model_id") or os.environ.get("FORAGE_AUDIOBOOK_MODEL") or DEFAULT_MODEL),
-        "output_format": options.get("audio_format", audio.get("output_format") or os.environ.get("FORAGE_AUDIOBOOK_OUTPUT_FORMAT") or DEFAULT_OUTPUT_FORMAT),
-        "max_chars": options.get("audio_max_chars", audio.get("max_chars") or int(os.environ.get("FORAGE_AUDIOBOOK_MAX_CHARS", 9000))),
-        "combine": options.get("audio_combine", True),
-        "context_chars": options.get("audio_context_chars", 1200),
-        "voice_settings": options.get("audio_voice_settings", audio.get("voice_settings")),
-        "seed": options.get("audio_seed", audio.get("seed")),
-        "language_code": options.get("audio_language_code", audio.get("language_code")),
-        "apply_text_normalization": options.get("audio_normalization", "auto"),
-        "stitch": options.get("audio_stitch", True),
-        "enable_logging": options.get("audio_enable_logging", True),
-    }
+    audio_names = {"model": "model_id", "format": "output_format", "normalization": "apply_text_normalization"}
+    result["audio"] = resolve_audio_settings(book.metadata, {
+        audio_names.get(key[6:], key[6:]): value
+        for key, value in options.items() if key.startswith("audio_")
+    }) if "audio" in outputs else {}
     if "audio" in outputs:
         if not result["audio"]["voice_id"]:
             raise ValueError("audio output requires audio_voice_id or metadata audiobook.voice_id")
-        if result["audio"]["max_chars"] < 1000 or result["audio"]["context_chars"] < 0:
-            raise ValueError("audio_max_chars must be >=1000; context_chars must be >=0")
         if not re.fullmatch(r"mp3_(?:22050_32|44100_(?:32|64|96|128|192))", result["audio"]["output_format"]):
             raise ValueError("integrated audio requires a supported MP3 format: mp3_22050_32 or mp3_44100_32/64/96/128/192")
     if "graphic" in outputs:
@@ -511,19 +502,23 @@ class _Run:
                 raise ValueError("audio manifest contains incomplete chunk")
             audio_path = Path(chunk["audio_path"])
             text_path = Path(chunk["text_path"])
+            timing_path = Path(chunk["timing_path"])
             # Producer uses absolute paths; normalize only after confinement.
             audio_rel = audio_path.resolve().relative_to(self.root.resolve()).as_posix()
             text_rel = text_path.resolve().relative_to(self.root.resolve()).as_posix()
+            timing_rel = timing_path.resolve().relative_to(self.root.resolve()).as_posix()
             if sha256_file(audio_path) != chunk.get("audio_sha256") or audio_path.stat().st_size != chunk.get("audio_size"):
                 raise ValueError("audio manifest hash mismatch")
-            target = {"id": f"audio-{chunk['id']}", "kind": "audio", "title": f"Audio chunk {chunk['id']}",
+            title = f"{chunk['chapter_title']} · part {int(chunk['id'].rsplit('-', 1)[-1])}" if chunk.get("chapter_title") else f"Audio chunk {chunk['id']}"
+            target = {"id": f"audio-{chunk['id']}", "kind": "audio", "title": title,
                       "path": audio_rel, "sha256": chunk["audio_sha256"], "text_path": text_rel,
                       "text_sha256": sha256_file(text_path), "text_revision": text_revision,
+                      "timing_path": timing_rel, "timing_sha256": chunk["timing_sha256"],
                       "request_sha256": chunk["request_sha256"], "duration_seconds": None,
                       "mime_type": {"mp3": "audio/mpeg", "wav": "audio/wav", "ogg": "audio/ogg", "flac": "audio/flac", "m4a": "audio/mp4"}.get(audio_path.suffix.lstrip("."), "audio/wav")}
             target["revision"] = target_revision(target)
             targets.append(target)
-            paths.extend([audio_rel, text_rel])
+            paths.extend([audio_rel, text_rel, timing_rel])
         if result.combined_audio_path:
             paths.append(result.combined_audio_path.resolve().relative_to(self.root.resolve()).as_posix())
         # Separate portable producer index; raw request log contains machine paths.
@@ -591,16 +586,18 @@ class _Run:
             report = run_book_critic(self.book)
             if report.get("is_partial") or report.get("verdict") not in {"ship", "hold"} or len(report.get("findings", [])) != report.get("synopsis_sentence_count"):
                 raise ValueError("book critic returned an incomplete report")
-            if [f.get("sentence") for f in report["findings"]] != list(range(1, report["synopsis_sentence_count"] + 1)) or any(f.get("status") not in {"present", "missing", "distorted"} for f in report["findings"]):
+            if [f.get("sentence") for f in report["findings"]] != list(range(1, report["synopsis_sentence_count"] + 1)) or any(f.get("status") not in BOOK_CRITIC_STATUSES for f in report["findings"]):
                 raise ValueError("book critic returned an incomplete report")
             return {"outputs": self._paths(self.book, ["book_critic.json"]), "metadata": {"verdict": report["verdict"]}}
         synopsis = sha256_file(self.root / 'book_synopsis.md') if self.origin else self._input('summarize')
-        self.stage("book_critic", [text_revision, synopsis, _stage_settings(self.config, "book_critic")], critic, dependencies=["assembly"])
+        inclusion = digest(_inclusion_context(self.book)[0])
+        self.stage("book_critic", [text_revision, synopsis, inclusion, _stage_settings(self.config, "book_critic")], critic, dependencies=["assembly"])
         def validate():
             report = validate_book(self.book, plan)
             atomic_json(self.root / "validation_report.json", asdict(report))
             return {"outputs": self._paths(self.book, ["validation_report.json"])}
-        self.stage("validation", text_revision, validate, dependencies=["assembly"])
+        self.stage("validation", [text_revision, _stage_settings(self.config, "validation")],
+                   validate, dependencies=["assembly"])
         alignment_settings = _stage_settings(self.config, "align")
         previous_alignment_settings = self.state["stages"].get("alignment", {}).get("metadata", {}).get("settings")
         if self.origin and previous_alignment_settings is None and self.config['resolved_models']['ALIGN'] == self.origin.model:
@@ -639,7 +636,9 @@ class _Run:
                 return result
             self.results["checkpoint"] = {"status": "complete", "reason": "accepted text revision acknowledged"}
         if "audio" in self.config["outputs"]:
-            self.stage("audio", [text_revision, self.config["audio"]], lambda: self.audio(text_revision), dependencies=["assembly"])
+            audio_inputs = [text_revision, self.config["audio"], AUDIO_MANIFEST_VERSION,
+                            AUDIO_NARRATION_VERSION, narration_opening(self.book, plan)]
+            self.stage("audio", audio_inputs, lambda: self.audio(text_revision), dependencies=["assembly"])
         if "graphic" in self.config["outputs"]:
             def graphic():
                 from .graphic import generate_graphic
@@ -686,6 +685,7 @@ class _Run:
 
     def result(self):
         return {"book_id": self.book.book_id, "execute": self.execute, "outputs": self.config["outputs"],
+                "anthropic_transport": "batch" if self.config["batch"] else "stream",
                 "success": all(v["status"] in {"complete", "reused"} for v in self.results.values()),
                 "failed_stage": self.error, "stages": self.results,
                 "text_revision": self.state.get("text_revision"), "review_revision": self.state.get("review_revision")}
@@ -730,7 +730,7 @@ def _reusable_options(config: dict) -> dict:
 def run_production(book: Book, options: dict | None = None, *, lock_held: bool = False) -> dict:
     """Run under the book lock, or compose inside a caller's existing lock."""
     config = resolve_options(book, options)
-    with (nullcontext() if lock_held else book_lock(book)), llm.production_context(config["resolved_models"], book.work_dir.parent / ".replay_cache"):
+    with (nullcontext() if lock_held else book_lock(book)), llm.production_context(config["resolved_models"], book.work_dir.parent / ".replay_cache", batch=config["batch"]):
         from .review_recovery import recover_review_applications
         recover_review_applications(book, lock_held=True)
         runner = _Run(book, config, execute=True)

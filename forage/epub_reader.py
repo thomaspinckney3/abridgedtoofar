@@ -111,7 +111,11 @@ def _split_epub_document(html: bytes) -> list[dict]:
     for t in soup(["script", "style", "nav"]):
         t.decompose()
 
-    blocks = soup.find_all([*_HEADING_TAGS, "p", "blockquote", "pre"])
+    # Explicit breaks are semantic input, even when they contain no words.
+    # A sentinel keeps <br> distinct from incidental whitespace in the HTML.
+    for br in soup.find_all('br'):
+        br.replace_with('\ue000')
+    blocks = soup.find_all([*_HEADING_TAGS, "p", "blockquote", "pre", "hr"])
     sections: list[dict] = []
     current_title = ""
     current_texts: list[str] = []
@@ -122,7 +126,9 @@ def _split_epub_document(html: bytes) -> list[dict]:
             sections.append({"title": current_title, "body": body_text})
 
     for el in blocks:
-        if el.name in _HEADING_TAGS:
+        if el.name == 'hr':
+            current_texts.append('* * *')
+        elif el.name in _HEADING_TAGS:
             heading_text = el.get_text(" ", strip=True)
             if not heading_text:
                 continue
@@ -141,7 +147,8 @@ def _split_epub_document(html: bytes) -> list[dict]:
                 else:
                     current_texts.append(heading_text)
         else:
-            txt = el.get_text(" ", strip=True)
+            txt = (el.get_text() if el.name == 'pre' else el.get_text(" ", strip=True))
+            txt = re.sub(r'[ \t]*\ue000[ \t]*', '\n', txt)
             if txt:
                 current_texts.append(txt)
     flush()
@@ -149,7 +156,7 @@ def _split_epub_document(html: bytes) -> list[dict]:
     # If no heading-delimited sections produced any body text (<div> wrappers
     # or odd structure), fall back to the whole document as one section.
     if not sections or all(not s["body"] for s in sections):
-        text = soup.get_text("\n", strip=True)
+        text = soup.get_text("\n", strip=True).replace('\ue000', '\n')
         blocks = [b.strip() for b in re.split(r"\n\s*\n", text) if b.strip()]
         sections = [{"title": "", "body": "\n\n".join(blocks)}]
 

@@ -263,6 +263,17 @@ The signature-chapter list is per-book and provisional; it should grow as chapte
 
 Pure splice (only the source author's actual sentences, stitched) has a hard compression floor and reads choppy below ~2x. Pure paraphrase flexes further but drifts into pastiche. Hybrid is the default.
 
+### Quoted documents and excerpts
+
+Keep letters, newspaper articles, book excerpts, and other quoted documents
+complete as they appear in the source book. Preserve their wording, punctuation,
+order, and meaningful layout. Find word savings in the surrounding prose first.
+
+Shorten a quotation only for a strong editorial reason, such as a quotation
+that runs for several pages. Explain the reason in the editorial notes, keep
+the retained excerpts verbatim, and mark internal omissions clearly. Preserve
+the quotation's tone, meaning, and any detail that matters later.
+
 ## Voice preservation rules
 
 1. **Preserve period spellings verbatim.** Archaic or historical orthography stays as printed. Do not modernize. The temptation to clean up pre-contemporary spelling is strong and is the wrong instinct.

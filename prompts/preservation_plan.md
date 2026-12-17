@@ -30,6 +30,13 @@ metaphor or joke needs its premise, not only its famous conclusion. Do not
 mistake an author's speculation for a factual assertion, or disclose a later
 identity or solution in an earlier chapter. At most 12 concrete requirements.
 
+Plan to keep quoted letters, newspaper articles, book excerpts, and similar
+documents complete and verbatim as they appear in the source. Record this as
+an ESSENTIAL requirement and budget for the full quotation. The VERBATIM tier
+still holds bounded paragraph excerpts. Propose shortening a quoted document
+only for a strong, specific reason such as multi-page length. Explain that
+reason and identify the passages and layout that must survive.
+
 OPTIONAL: identify actual locally available cuts, including complete exchanges,
 examples and secondary description. Say when a setup and payoff must be kept
 together or removed together. Avoid orphaned pronouns, objects, names and jokes.

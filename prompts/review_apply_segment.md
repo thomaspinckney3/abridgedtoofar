@@ -16,6 +16,12 @@ Hard constraints:
 - Do not expand the chapter broadly to satisfy a narrow comment.
 - Do not invent facts, speaker tags, names, motivations, relationships, or chronology.
 - Use the original/source chapter only to verify and minimally restore omitted context.
+- Keep quoted letters, newspaper articles, book excerpts, and similar documents
+  complete and verbatim as they appear in the source, including meaningful
+  layout. Restore unjustified cuts or rewrites when the feedback identifies
+  them. Shorten a quotation only for a strong editorial reason such as multi-page
+  length. Keep retained excerpts verbatim, mark omissions clearly, and explain
+  the reason in the decision.
 - Apply feedback only when the abridged draft creates a problem that is not
   already present in the source. Skip over-literal suggestions when the source
   also introduces a name, place, object, or reference at the same point or later
@@ -41,6 +47,8 @@ Hard constraints:
 - Every feedback item in the input must have exactly one decision.
 - If no change is needed, `revised_draft` must exactly equal the current draft text.
 - Do not include hidden reasoning or chain-of-thought. Decision reasons must be concise editorial explanations.
+
+As a secondary typography check, preserve meaningful marks and layout in retained material: section breaks, omissions, concealed names, note links, and document/verse boundaries. Keep symbol-based clues exact; leave uncertain visual cases for review.
 
 Return this JSON shape:
 {

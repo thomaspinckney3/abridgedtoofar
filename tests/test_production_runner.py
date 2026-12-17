@@ -254,7 +254,8 @@ def _media_mocks(monkeypatch, calls):
         return out.getvalue()
     def tts(self, **kwargs):
         calls['tts'] += 1
-        return b'fixture-audio-' + kwargs['text'].encode(), {}
+        from tests.audio_fixtures import timing
+        return b'fixture-audio-' + kwargs['text'].encode(), {'timing': timing(kwargs['text'])}
     monkeypatch.setenv('ELEVENLABS_API_KEY', 'offline-test')
     monkeypatch.setattr(graphic, 'complete', storyboard)
     monkeypatch.setattr(graphic, 'generate_image', image)
@@ -268,6 +269,13 @@ def test_both_real_media_branches_resume_after_edit(pipeline, monkeypatch):
     first = run_ok(book, **options)
     index = json.loads((book.work_dir / 'media_manifest.json').read_text())
     assert {t['kind'] for t in index['targets']} == {'audio', 'graphic'}
+    audio_targets = {t['id']: t for t in index['targets'] if t['kind'] == 'audio'}
+    assert {'audio-ch-001-0001', 'audio-ch-002-0001'} <= audio_targets.keys()
+    assert audio_targets['audio-ch-002-0001']['title'] == 'Chapter 2 · part 1'
+    for target in audio_targets.values():
+        assert (book.work_dir / target['timing_path']).is_file()
+        timing = json.loads((book.work_dir / target['timing_path']).read_text())
+        assert timing['audio_sha256'] == target['sha256'] and timing['time_base'] == 'clip'
     before = calls.copy()
     run_ok(book, **options)
     assert calls == before
@@ -276,7 +284,7 @@ def test_both_real_media_branches_resume_after_edit(pipeline, monkeypatch):
     second = run_ok(book, **options)
     assert first['text_revision'] != second['text_revision']
     assert calls['draft'] == before['draft'] and calls['repair'] == before['repair']
-    assert calls['tts'] > before['tts'] and calls['storyboard'] > before['storyboard']
+    assert calls['tts'] == before['tts'] + 1 and calls['storyboard'] > before['storyboard']
 
 
 def test_failed_media_branch_preserves_other_then_resumes(pipeline, monkeypatch):
@@ -296,6 +304,7 @@ def test_failed_media_branch_preserves_other_then_resumes(pipeline, monkeypatch)
 def test_requested_combined_audio_failure_fails_run(pipeline, monkeypatch):
     book, calls = pipeline
     _media_mocks(monkeypatch, calls)
+    monkeypatch.setattr('forage.audiobook._combine_prerequisite', lambda _: None)
     monkeypatch.setattr('forage.audiobook.combine_audio_chunks', lambda *a, **kw: (None, 'ffmpeg unavailable'))
     result = p.run_production(book, {'outputs': ['audio'], 'audio_voice_id': 'fixture'})
     assert not result['success'] and result['failed_stage'] == 'audio'
@@ -524,6 +533,29 @@ def test_book_critic_invalid_claims_cannot_certify_complete(pipeline, monkeypatc
     monkeypatch.setattr(book_critic, 'complete', lambda **kwargs: LLMResponse(json.dumps(findings), 'mock', 1, 1, 0, 'stop'))
     with pytest.raises(ValueError, match='every synopsis sentence'):
         book_critic.run_book_critic(book)
+
+
+@pytest.mark.parametrize('assessment,verdict', [('coherent', 'ship'), ('breaks_continuity', 'hold')])
+def test_production_accepts_evidenced_planned_omission_reports(pipeline, monkeypatch, assessment, verdict):
+    from forage import book_critic
+    book, calls = pipeline
+    original_plan = p.build_lean_plan
+    def plan_with_omission(book):
+        plan = original_plan(book)
+        plan['segments'][1].update(skipped=True, target_word_count=0)
+        plan['_meta']['computed']['target_word_count'] = 50
+        atomic_json(book.work_dir / 'plan.json', plan)
+        return plan
+    def provider(**request):
+        row = {'sentence': 1, 'status': 'planned_omission', 'omitted_segment_ids': ['002'],
+               'omission_source_evidence': [{'segment_id': '002', 'quote': 'The final adventure.'}],
+               'omission_assessment': assessment, 'retained_evidence': ['At last, he comes safely home.'],
+               'note': 'Assessed the return in the retained chapter.'}
+        return LLMResponse(json.dumps([row]), 'mock', 1, 1, 0, 'end_turn')
+    monkeypatch.setattr(p, 'build_lean_plan', plan_with_omission)
+    monkeypatch.setattr(p, 'run_book_critic', lambda book: book_critic.run_book_critic(book, generate=provider))
+    result = run_ok(book)
+    assert result['stages']['book_critic']['metadata']['verdict'] == verdict
 
 
 def test_optional_checkpoint_is_bound_to_accepted_text_revision(pipeline, monkeypatch):

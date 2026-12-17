@@ -8,6 +8,7 @@ const state = {
   media: null,
   selectionKey: null,
   chapter: null,       // rendered chapter view + comments
+  evidenceParagraphs: null, // normalized current text, indexed without changing stored IDs
   filters: { unsupported: false, compressed: false, diagnostic: false, commented: false, query: "" },
   current: null,       // draft_para index the keyboard is on
   composerFor: null,   // draft_para the composer is open on
@@ -84,7 +85,7 @@ async function ensureContributionTerms() {
   if (pendingTerms) return pendingTerms;
   pendingTerms = (async () => {
     // Read the current version and account before showing an agreement.
-    state.session = await api('/api/session');
+    await loadSession();
     if (!state.session.can_write) throw new Error('Sign in before submitting a review.');
     const terms = state.session.contribution_terms;
     if (terms.accepted) return;
@@ -134,7 +135,7 @@ async function contributionApi(path, options) {
   catch (err) {
     if (err.status !== 428) throw err;
     // A newly deployed terms version can invalidate a previously accepted tab.
-    state.session = await api('/api/session');
+    await loadSession();
     await ensureContributionTerms();
     return api(path, options);
   }
@@ -173,14 +174,16 @@ function route() {
   const match = location.pathname.match(/^\/(?:b|release)\/([^/]+)/);
   const params = new URLSearchParams(location.search);
   const para = params.get("p");
+  const source = params.get("s");
   return {
     bookId: match ? decodeURIComponent(match[1]) : null,
     segmentId: params.get("c"),
     channel: location.pathname.startsWith("/release/") ? "release" : "review",
     revision: params.get("revision"),
     view: params.get("view"),
-    // ?p=<n> deep-links a paragraph so a reviewer can send someone straight to it
+    // URL indices stay zero-based for existing links; visible numbers start at 1.
     draftPara: para === null || para === "" ? null : Number(para),
+    sourcePara: source === null || source === "" ? null : Number(source),
   };
 }
 
@@ -235,16 +238,75 @@ window.addEventListener("popstate", render);
 
 /* --------------------------------------------------------------- session */
 
-async function loadSession() {
-  try {
-    state.session = await api("/api/session");
-  } catch { /* stay read-only */ }
+let sessionVersion = 0;
+let sessionChangePending = false;
+let returningSession = null;
+
+function renderSessionControls() {
   const who = state.session.label ? ` · ${state.session.label}` : "";
   el.sessionBtn.textContent = state.session.can_admin
     ? `Admin${who}`
     : state.session.can_write ? `Reviewer${who}` : "Sign in to comment";
+  el.sessionBtn.title = state.session.can_write ? "Your account" : "Sign in to comment";
+  el.sessionBtn.setAttribute("aria-label", el.sessionBtn.textContent + (state.session.can_write ? ", your account" : ""));
+  el.sessionBtn.disabled = sessionChangePending;
   el.usersBtn.hidden = !state.session.can_admin;
 }
+
+function setSession(session) {
+  // A late read must never overwrite a more recent sign-in or sign-out.
+  sessionVersion++;
+  state.session = session;
+  renderSessionControls();
+}
+
+async function loadSession() {
+  if (sessionChangePending) return;
+  const version = ++sessionVersion;
+  const session = await api("/api/session", {cache: "no-store"});
+  if (version === sessionVersion) setSession(session);
+}
+
+async function changeSession(method, body) {
+  sessionChangePending = true;
+  sessionVersion++;
+  renderSessionControls();
+  try {
+    // Both mutation endpoints return the complete session. No second request
+    // is needed before the header and review controls can reflect the change.
+    setSession(await api("/api/session", {method, body}));
+  } finally {
+    sessionChangePending = false;
+    renderSessionControls();
+  }
+}
+
+function sessionIdentity() {
+  return `${state.session.user_id || ""}:${state.session.role}`;
+}
+
+async function refreshReturningSession() {
+  if (document.visibilityState === "hidden" || sessionChangePending || returningSession) return;
+  returningSession = (async () => {
+    const before = sessionIdentity();
+    try { await loadSession(); }
+    catch { return; } // A temporary network failure does not mean signed out.
+    if (before === sessionIdentity()) return;
+    document.querySelectorAll(".account-sheet[open]").forEach(dialog => dialog.close());
+    if (state.session.can_write && el.signin.open) el.signin.close();
+    // Returning from another tab must not discard an unfinished contribution.
+    if (document.querySelector("dialog[open], .composer, .scope-composer, .media-composer textarea")) {
+      toast("Your sign-in changed. Your unsent text is still here.");
+      return;
+    }
+    await render();
+  })();
+  try { await returningSession; } finally { returningSession = null; }
+}
+
+window.addEventListener("focus", refreshReturningSession);
+document.addEventListener("visibilitychange", refreshReturningSession);
+window.addEventListener("pageshow", event => { if (event.persisted) refreshReturningSession(); });
 
 el.sessionBtn.addEventListener("click", async () => {
   if (state.session.can_write) {
@@ -260,19 +322,21 @@ el.sessionBtn.addEventListener("click", async () => {
 el.signinForm.addEventListener("submit", async (event) => {
   if (event.submitter && event.submitter.value === "cancel") return;
   event.preventDefault();
+  if (sessionChangePending) return;
+  const submit = document.getElementById("signin-submit");
+  submit.disabled = true;
+  el.signinError.hidden = true;
   try {
-    await api("/api/session", {
-      method: "POST",
-      body: { username: el.signinUsername.value, password: el.signinPassword.value },
+    await changeSession("POST", {
+      username: el.signinUsername.value, password: el.signinPassword.value,
     });
     el.signin.close();
-    await loadSession();
     toast("Signed in. Comments are open.");
-    render();
+    await render();
   } catch (err) {
     el.signinError.textContent = err.message;
     el.signinError.hidden = false;
-  }
+  } finally { submit.disabled = false; }
 });
 
 el.signin.addEventListener("close", () => { el.signinPassword.value = ""; });
@@ -286,17 +350,46 @@ function accountDialog(title) {
 
 function showAccount() {
   const dialog = accountDialog("Your account");
+  const error = h("p", {class: "sheet-error", role: "alert"});
+  const signout = h("button", {class: "btn", type: "button", onclick: async () => {
+    if (sessionChangePending) return;
+    signout.disabled = true;
+    error.textContent = "";
+    try {
+      await changeSession("DELETE");
+      dialog.close(); toast("Signed out."); await render();
+    } catch (err) { error.textContent = err.message; }
+    finally { signout.disabled = false; }
+  }}, "Sign out");
+  dialog.append(
+    h("div", {class: "account-identity"},
+      h("strong", {}, state.session.label || state.session.username),
+      h("p", {}, `${state.session.username} · ${state.session.can_admin ? "Administrator" : "Reviewer"}`)),
+    h("div", {class: "account-actions"},
+      h("button", {class: "btn", type: "button", onclick: () => {
+        if (sessionChangePending) return;
+        dialog.close(); showChangePassword();
+      }}, "Change password"), signout), error,
+    h("menu", {}, h("button", {class: "btn ghost", type: "button", onclick: () => dialog.close()}, "Close")));
+  dialog.showModal();
+}
+
+function showChangePassword() {
+  const dialog = accountDialog("Change password");
   const current = h("input", {type: "password", autocomplete: "current-password", required: true, maxlength: 128});
   const password = h("input", {type: "password", autocomplete: "new-password", required: true, minlength: 15, maxlength: 128});
   const confirm = h("input", {type: "password", autocomplete: "new-password", required: true, maxlength: 128});
   const error = h("p", {class: "sheet-error", role: "alert"});
   const save = h("button", {class: "btn primary", type: "submit"}, "Change password");
-  const form = h("form", {}, h("h3", {}, "Change password"),
+  const form = h("form", {class: "password-form"},
     h("label", {}, "Current password", current), h("label", {}, "New password", password),
     h("p", {class: "sheet-note"}, "Use 15–128 characters. A phrase works well."),
-    h("label", {}, "Confirm new password", confirm), error, save);
+    h("label", {}, "Confirm new password", confirm), error,
+    h("menu", {}, h("button", {class: "btn ghost", type: "button", onclick: () => dialog.close()}, "Cancel"), save));
   form.addEventListener("submit", async event => {
-    event.preventDefault(); error.textContent = "";
+    event.preventDefault();
+    if (save.disabled) return;
+    error.textContent = "";
     if (password.value !== confirm.value) { error.textContent = "Passwords do not match."; return; }
     save.disabled = true;
     try {
@@ -305,15 +398,9 @@ function showAccount() {
     } catch (err) { error.textContent = err.message; }
     finally { save.disabled = false; }
   });
-  dialog.append(h("p", {}, `${state.session.label} · ${state.session.username}`), form,
-    h("menu", {}, h("button", {class: "btn ghost", type: "button", onclick: () => dialog.close()}, "Close"),
-      h("button", {class: "btn", type: "button", onclick: async () => {
-        try {
-          await api("/api/session", {method: "DELETE"}); dialog.close(); await loadSession();
-          toast("Signed out."); render();
-        } catch (err) { error.textContent = err.message; }
-      }}, "Sign out")));
+  dialog.append(form);
   dialog.showModal();
+  current.focus();
 }
 
 el.usersBtn.addEventListener("click", showUsers);
@@ -390,7 +477,8 @@ async function renderIndex() {
   const head = h("div", { class: "index-head" },
     h("p", {class: "eyebrow"}, "Abridged Too Far · The editorial desk"),
     h("h1", {}, "Editorial review"),
-    h("p", {}, "Compare each abridged passage with its source, and leave notes to help shape the next edition. Sign in when you’re ready to contribute."));
+    h("p", {}, "Compare each abridged passage with its source, and leave notes to help shape the next edition.",
+      state.session.can_write ? "" : " Sign in when you’re ready to contribute."));
 
   if (!books.length) {
     el.main.replaceChildren(head, h("p", { class: "empty" },
@@ -531,13 +619,34 @@ async function renderChapter(bookId, segmentId, draftPara) {
 
   state.chapter = await api(
     `/api/books/${encodeURIComponent(bookId)}/chapters/${encodeURIComponent(target)}${selectionQuery()}`);
+  const sources = new Map(state.chapter.unused.map(p => [p.index, p.text]));
+  for (const block of state.chapter.blocks) {
+    for (const source of block.sources) sources.set(source.index, source.text);
+  }
+  state.evidenceParagraphs = {
+    source: [...sources].map(([index, text]) => ({index, text: evidenceText(text)})),
+    revision: state.chapter.blocks.map(b => ({index: b.draft_para, text: evidenceText(b.draft)})),
+  };
+  const sourcePara = currentRoute.sourcePara;
+  const sourceTarget = Number.isInteger(sourcePara) && sources.has(sourcePara);
   state.current = Number.isInteger(draftPara) ? draftPara : null;
+  if (sourceTarget) state.current = null;
+  if (sourceTarget || state.chapter.blocks.some(b => b.draft_para === state.current)) {
+    // A shared citation must remain reachable even when earlier filters hid it.
+    state.filters = {unsupported: false, compressed: false, diagnostic: false, commented: false, query: ""};
+  }
   state.composerFor = null;
   state.scopeComposer = null;
   renderRail(target);
   renderChapterBody();
-  if (state.current !== null) {
-    document.getElementById(`p-${state.current}`)?.scrollIntoView({ block: "center" });
+  const passage = sourceTarget
+    ? document.querySelector(`[data-source-para="${sourcePara}"]`)
+    : document.getElementById(`p-${state.current}`);
+  if (passage) {
+    const collapsed = passage.closest("details");
+    if (collapsed) collapsed.open = true;
+    passage.focus({preventScroll: true});
+    passage.scrollIntoView({block: "center"});
   }
 }
 
@@ -596,11 +705,15 @@ function renderChapterBody() {
       chapter.diagnostics_unmatched.map((d) => renderDiagnostic(d, null)))
     : null;
 
-  const unused = chapter.unused.length
-    ? h("details", { class: "unused" },
-      h("summary", {}, `${chapter.unused.length} source paragraphs no draft paragraph uses — the cut material`),
-      chapter.unused.map((p) => h("p", { class: "src-para" },
-        h("span", { class: "para-id" }, `src ${p.index}`), h("del", {}, p.text))))
+  // Whole-paragraph cuts normally appear in the neighboring source comparison.
+  // Keep an open fallback for chapters with no draft blocks (or older servers).
+  const compared = new Set(chapter.blocks.flatMap(b => b.sources.map(s => s.index)));
+  const unplacedSources = chapter.unused.filter(p => !compared.has(p.index));
+  const unused = unplacedSources.length
+    ? h("details", { class: "unused", open: true },
+      h("summary", {}, `${unplacedSources.length} removed source paragraphs`),
+      unplacedSources.map((p) => h("p", {class: "src-para", "data-source-para": p.index, tabindex: "-1"},
+        h("span", { class: "para-id" }, `Source paragraph ${p.index + 1}`), h("del", {}, p.text))))
     : null;
 
   const bookNotes = renderScopeNotes("Book notes", chapter.book_comments || [], "book");
@@ -635,13 +748,34 @@ function renderChapterBody() {
     review.issues, review.history, unused].filter(Boolean));
 }
 
+function evidenceText(text) {
+  return text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+}
+
+function evidenceTarget(evidence, reference) {
+  if (!reference || reference[1] !== state.chapter.segment_id) return null;
+  const quote = evidenceText(evidence.quote);
+  if (!quote) return null;
+  // Recorded numbers may describe an older draft. Only link a unique quote
+  // match in the selected edition; an earlier draft is never a current target.
+  const matches = (state.evidenceParagraphs[reference[2]] || []).filter(p => p.text.includes(quote));
+  return matches.length === 1 ? {index: matches[0].index, source: reference[2] === "source"} : null;
+}
+
 function renderEvidence(evidence) {
   const names = {source: "Original source", initial: "Earlier draft", revision: "Reviewed draft"};
   return h("div", {class: "pipeline-evidence"}, evidence.map(e => {
     const match = e.document.match(/^([A-Za-z0-9_-]+)\.(source|initial|revision)$/);
     const label = match ? `${names[match[2]]} · chapter ${match[1]}` : e.document;
+    const target = evidenceTarget(e, match);
+    const jump = target ? h("a", {
+      class: "evidence-link", "data-route": true,
+      href: bookRoute({c: state.chapter.segment_id, [target.source ? "s" : "p"]: target.index}),
+    }, `Show ${target.source ? "source" : "abridged"} paragraph ${target.index + 1}`) : null;
     return h("blockquote", {}, h("p", {}, e.quote),
-      h("small", {}, `${label} · paragraph ${e.paragraph} in the recorded review`));
+      h("small", {}, `${label} · paragraph ${e.paragraph} in the recorded review`), jump,
+      !target && match && match[1] === state.chapter.segment_id && match[2] !== "initial"
+        ? h("small", {class: "evidence-unmatched"}, "No unique passage match in this edition.") : null);
   }));
 }
 
@@ -778,7 +912,7 @@ function renderBlock(block) {
   const body = h("div", { class: "block-body" },
     h("div", { class: "block-meta" },
       h("span", { class: "verdict" }, block.note_key),
-      h("span", { class: "para-id" }, `draft ${block.draft_para}`),
+      h("span", { class: "para-id" }, `Abridged paragraph ${block.draft_para + 1}`),
       diagnostics.length
         ? h("span", { class: "diag-count" }, `${diagnostics.length} flags`)
         : null,
@@ -790,14 +924,16 @@ function renderBlock(block) {
           class: "btn small", type: "button",
           onclick: () => openComposer(block.draft_para, ""),
         }, "Comment"))),
-    h("p", { class: "draft selectable", "data-para": block.draft_para }, block.draft),
+    block.typography === "section-break"
+      ? h("hr", {class: "text-section-break", "aria-label": "Section break", "data-para": block.draft_para})
+      : h("p", { class: `draft selectable typography-${block.typography || "prose"}`, "data-para": block.draft_para }, block.draft),
     h("div", { class: "source" },
       h("div", { class: "source-label" }, "Source comparison",
         block.comparison_draft_paras?.length > 1
           ? ` · covers ${block.comparison_draft_paras.length} abridged paragraphs` : null),
-      block.sources.map((s) => h("div", { class: "src-para" },
+      block.sources.map((s) => h("div", {class: "src-para", "data-source-para": s.index, tabindex: "-1"},
         s.comparison_note ? h("div", {class: "source-label"}, s.comparison_note) : null,
-        h("span", { class: "para-id" }, `src ${s.index}`),
+        h("span", { class: "para-id" }, `Source paragraph ${s.index + 1}`),
         s.diff_html !== undefined ? h("span", {class: "source-text", html: s.diff_html}) : s.text)),
       block.source_addition_html ? [h("p", {class: "source-label"}, "No matched source passage"),
         h("p", {class: "src-para source-text", html: block.source_addition_html})] : null),
@@ -813,6 +949,7 @@ function renderBlock(block) {
   return h("div", {
     class: `block ${block.note_key}${isCurrent ? " is-current" : ""}`,
     id: `p-${block.draft_para}`,
+    tabindex: "-1",
     "data-para": block.draft_para,
   }, body, margin);
 }
@@ -876,7 +1013,7 @@ function renderNote(note) {
       h("summary", {}, "Originally reviewed passage"),
       h("p", { class: "note-quote" }, note.original_text)) : null,
     note.current_draft_paras?.length > 1 ? h("p", { class: "sheet-note" },
-      `Revised passage: draft ${note.current_draft_paras.join(", ")}`) : null,
+      `Revised passage: abridged paragraphs ${note.current_draft_paras.map(p => p + 1).join(", ")}`) : null,
     h("p", { class: "note-body" }, note.body),
     responses.length
       ? h("div", { class: "note-responses" }, responses.map(renderLlmResponse))
@@ -988,7 +1125,7 @@ function renderLlmResponse(response) {
     h("p", { class: "llm-response-body" }, response.body),
     changed.length
       ? h("p", { class: "llm-response-changes" },
-        `Changed draft ${changed.join(", ")}`)
+        `Changed abridged paragraphs ${changed.map(p => p + 1).join(", ")}`)
       : null);
 }
 
@@ -1325,6 +1462,7 @@ function moveTo(block) {
   // Keep the address bar on the paragraph being read, so the URL is always
   // shareable without adding a history entry per keystroke.
   const url = new URL(location.href);
+  url.searchParams.delete("s");
   url.searchParams.set("p", String(block.draft_para));
   history.replaceState({}, "", url);
   document.getElementById(`p-${block.draft_para}`)
@@ -1351,6 +1489,8 @@ async function render() {
 }
 
 (async function boot() {
-  await loadSession();
+  try { await loadSession(); }
+  catch { toast("Could not check your sign-in. Try signing in again.", "error"); }
+  renderSessionControls();
   await render();
 })();

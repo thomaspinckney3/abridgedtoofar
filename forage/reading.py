@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .assemble import _plain_text_export, _segment_heading
 from .production_state import confined_path
+from .text_structure import paragraph_styles
 
 
 LICENSE = {
@@ -151,7 +152,8 @@ def reading_document(root: Path, book_id: str, metadata: dict, plan: dict,
         paragraphs = [part.strip() for part in re.split(r'\n\s*\n', content[start:end]) if part.strip()]
         if paragraphs and _normalized(paragraphs[0]) == _normalized(heading):
             paragraphs.pop(0)
-        chapters.append({'id': str(index + 1), 'title': heading, 'paragraphs': paragraphs})
+        chapters.append({'id': str(index + 1), 'title': heading, 'paragraphs': paragraphs,
+                         'paragraph_styles': paragraph_styles(paragraphs)})
     notice = dict(LICENSE)
     notice['attribution'] = f'{title}' + (f' by {author}' if author else '') + '; abridged edition by Abridged Too Far. Editorial review credit: Abridged Too Far contributors. Original editorial contributions licensed under CC BY 4.0.'
     identity = json.dumps({'title': title, 'author': author, 'text': content, 'license': notice}, sort_keys=True)

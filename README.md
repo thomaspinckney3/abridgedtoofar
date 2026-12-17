@@ -24,7 +24,8 @@ split → classify → plan → summarize → cuts ──┐
                    draft → coherence → coherence-fix → assemble → book-critique   ◄── default pipeline
                      │
                      ├──► proofread (post-hoc) ──► serve ──► review-apply  ◄── opt-in, recommended
-                     └──► audiobook (ElevenLabs TTS)                 ◄── opt-in, paid
+                     ├──► audiobook (ElevenLabs TTS)                 ◄── opt-in, paid
+                     └──► dramatize (one chapter → radio-play script) ◄── opt-in, paid
 
                    critique + iterate (draft → regen loop)    ◄── opt-in
                    coherence (adjacent-pair structural check) ◄── opt-in
@@ -113,6 +114,125 @@ Token-limited responses from either provider are incomplete, including every mem
 
 GPT-6 Astra is also available for drafting via `FORAGE_DRAFT_MODEL=openai:gpt-6-astra`. Earlier Gatsby tests compared Opus with GPT-5 and found more compression-induced dangling references in GPT-5 drafts; those results are historical and do not establish GPT-6 Astra's quality or cost.
 
+### Optional Anthropic batch mode
+
+Streaming remains the default. Add `--batch` to use Anthropic's
+[Message Batches API](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
+which charges 50% of standard token prices. Results are asynchronous: most batches
+finish within an hour, but processing can take up to 24 hours. Commands wait for
+results before continuing dependent steps. `--batch` alone does not execute a
+preview or authorize generation; existing `--execute`/`--apply` behavior remains.
+
+```bash
+# Free production preview; add --execute when ready to generate:
+forage run secret_adversary --batch --workspace work/_full_runs/2026-10-20-opus55
+# One dramatic script (preview unless --execute is also supplied):
+forage dramatize secret_adversary 006 --batch --workspace work/_full_runs/2026-10-20-opus55
+# Global option works with other commands:
+forage --batch draft secret_adversary
+# Or choose the mode in the environment:
+export FORAGE_ANTHROPIC_BATCH=1
+```
+
+`--no-batch` explicitly overrides the environment. OpenAI, image and audio
+requests keep their existing transports. Shared prompt caching and exact-response
+replay still apply; a replay hit submits no batch. Changing this transport option
+alone does not change semantic stage settings or invalidate reusable outputs.
+Production saves the option for later feedback-sync runs.
+
+
+For a full-book run, the existing independent workers can share batch submissions:
+
+```bash
+python -m forage.full_run run --output work/_full_runs/my-run \
+  --batch --workers 4 --max-usd 200 --max-calls 600
+```
+
+Requests that become ready together are collected briefly, up to the active
+worker count. The next request in a dependent chain is submitted only after its
+input exists. Sequential commands submit individual requests through the Batch
+API and also receive its discount; they do not make chapter stages parallel.
+The full-run journal halves its standard token cost estimates and reservations
+in batch mode. Resuming an existing job does not consume a new local attempt;
+an explicit retry retains the failed attempt and reserves a new one. Estimates
+remain conservative when prior billing is uncertain.
+
+Batch job state is saved under `work/<book>/.batches/`; the full-book runner uses
+`<run>/calls/.batches/`. Keep these directories with the workspace. They contain
+private requests/results and are excluded from publication snapshots. Submission
+IDs and complete results survive interruption. Rerun the same command with batch
+mode enabled to resume; successful requests are reused even without
+`FORAGE_REPLAY=1`. A batch error never silently falls back to streaming or another
+model. `FORAGE_BATCH_POLL_SECONDS` defaults to 30; `FORAGE_BATCH_WAIT_SECONDS`
+defaults to 90000 (25 hours). Both must be positive finite numbers. A local wait
+limit or Ctrl-C leaves the remote job running for later retrieval.
+
+New full-run journals share a chapter-evidence prefix across initial drafting,
+revision, fidelity review and repair. The prefix contains book metadata, the
+preservation plan and the numbered central source. Current drafts, neighboring
+documents, measurements, findings and repair history remain in the request tail.
+The four stages use a common system instruction and retain their individual
+editorial instructions in that tail, so the prefix can match across stages.
+This uses the existing provider cache in either streaming or batch mode.
+
+The journal freezes this request layout in `calls/request_layout.json`, and the
+full-run manifest reports `chapter_cache`. Existing journals with recorded calls
+keep their legacy layout: resuming them preserves exact-response reuse and pending
+batch request identities. A fresh journal enables the shared layout; it does not
+reuse responses from a differently formatted request. Standalone fixed-target
+chapter generation also uses the shared prefix.
+
+Preservation planning completes its first required request before dispatching
+the remaining units in parallel, allowing the common original-book prefix to
+warm. It makes no additional warm-up call. A local saved-response hit does not
+warm the provider cache, so a resumed run can still start cold.
+
+The default prompt-cache lifetime is five minutes. Set
+`FORAGE_ANTHROPIC_CACHE_TTL=1h` (or `--cache-ttl 1h` on the full-book runner) to
+request one hour; `--cache-ttl 5m` explicitly selects the default. The timer runs
+from a cache-writing/reading request's start, and generation consumes part of
+that window. Batch submission and polling do not refresh it. Cache reuse is
+best-effort across asynchronous requests. A longer TTL only helps when requests
+would miss the shorter window but still reuse the prefix within the longer one.
+It has a higher write price; no hits means extra cost. Batch pricing discounts
+still apply independently. See Anthropic's
+[prompt-cache guide](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
+The full-run ledger uses the returned five-minute/one-hour write breakdown for
+costs, or the requested TTL when that breakdown is unavailable. Spending
+reservations cover the selected write price. Resume a run with its original TTL;
+changing it on a reserved request is rejected to prevent an unintended new batch.
+Set `FORAGE_ANTHROPIC_CACHE_TTL=off` to disable provider prompt caching, or use
+`--batch --cache-ttl off` for a full run with batch pricing and provider prompt
+caching disabled. Request content and exact-response reuse are preserved.
+
+Read local state without credentials or network access:
+
+```bash
+forage batch-status --state-dir work/secret_adversary/.batches
+```
+
+A lost POST response can leave a saved submission intent without its provider ID.
+The application refuses to submit it again automatically because it might have
+already been accepted. Check Anthropic for that job, then explicitly attach its
+provider ID using the local job ID printed by `batch-status`:
+
+```bash
+forage batch-attach LOCAL_JOB_ID msgbatch_PROVIDER_ID --state-dir work/secret_adversary/.batches
+```
+
+Result IDs are checked against the exact saved requests before use. If submission
+was explicitly rejected, or individual results were errored, canceled or expired,
+allow only those failures to be tried again with:
+
+```bash
+forage batch-retry LOCAL_JOB_ID --state-dir work/secret_adversary/.batches
+```
+
+This command submits nothing; the next explicit generation run makes a new
+attempt. Successful results and old failure records are retained. Pending or
+ambiguous jobs cannot be retried through this command. Anthropic retains batch
+results for 29 days, so retrieve them before that window closes.
+
 ### `draft-two-pass` — measured revision at a fixed target
 
 For a complete text run using this workflow, including source-aware editorial
@@ -130,19 +250,98 @@ It uses pristine source chapters, plans in small batches with whole-book context
 and saves everything in a separate workspace. `prepare` is free; `run` makes
 paid calls. Exact saved responses are reused when the same run resumes.
 Unknown billing after a lost response remains reserved and requires explicit
-recovery; it is never silently retried. The cost bound uses standard Opus 5.5
-rates and must be reviewed if pricing changes.
+recovery; it is never silently retried. The cost bound uses Opus 5.5
+rates (halved with `--batch`) and must be reviewed if pricing changes.
 After adding credits following a provider credit-balance rejection, resume with
 `--retry-credit-errors`. This preserves the failed attempts and their billing
-reserves while reusing every completed response.
+reserves while reusing every completed response. In batch mode, also release
+known failed requests with `batch-retry` before resuming; the credit flag clears
+the journal's account-wide stop.
 
 Each editorial pass reads a frozen set of chapter drafts, including actual
 adjacent and dependency chapters. Repairs independently adjudicate critic
-findings, apply unique non-overlapping replacements, and verify protected text.
-Two bounded repair rounds are followed by a final review. Remaining findings
-and exact word differences remain visible; a completed run is not a claim that
-all editorial concerns are resolved. `full_run_result.json` records the result.
-These are local review revisions; publishing or releasing them is separate.
+findings and carry earlier confirmed, rejected and uncertain decisions forward.
+Confirmed repairs acquire guards for the wording actually added or removed;
+unchanged locator text is not frozen. Later source-backed replies can be inserted
+and accidental duplicates removed while retaining the repair. Ambiguous/common
+fragments and punctuation changes rely on the independent semantic review.
+Reviewers assess every repair's narrative function, including speaker attribution.
+Genuine conflicts require an explicit `guard_updates` supersession tied to a
+confirmed finding, a local patch and exact current source/revision evidence.
+The old requirement stays in history, and a separate critic must approve its
+replacement; an optional word-count cut cannot silently undo a confirmed fix.
+
+After the two initial repair passes and final chapter review, the whole-book
+critic assesses the frozen edition before up to two additional repair rounds.
+Material whole-book findings (missing/distorted events and broken or uncertain
+planned omissions) identify retained chapters through exact current quotations.
+They enter the same independently adjudicated repair queue as chapter findings
+and regressed repairs. Omitted source evidence accompanies the proposal, so a
+necessary causal bridge can be restored without changing the inclusion plan.
+Located downstream evidence accompanies the proposed repair even when it comes
+from a distant chapter. Repairers can request missing chapter context or propose
+a safer location; their objections feed the next whole-book assessment.
+Explicitly linked duplicate book/chapter claims share one candidate while keeping
+both claims and all evidence for independent adjudication.
+Confirmation requires original-source and current-target evidence; a synopsis
+claim alone cannot authorize an edit. An issue without a safe local target stays
+explicitly blocked for a plan/editorial decision. A
+finding that causes reader confusion or changes meaning is blocking even if
+the critic reports a lower priority; uncertain material impact requires
+adjudication. `should_improve` findings about setup, references, dialogue, facts,
+viewpoint or argument structure also reach adjudication even when labeled as
+literary losses. Coherent literary tradeoffs and voice-only improvements remain
+nonblocking unless they address an unresolved earlier repair or guard conflict. Older reports
+without impact classifications are reassessed once, accounting for every prior
+finding with current evidence. These assessments use the existing call/spending
+caps; they do not increase the repair-round limit. Each
+round accounts for every previous finding and every rejected or uncertain repair
+decision with current evidence. Duplicates can map to one current finding;
+dismissals retain their reasons and evidence, and reopening a rejection requires
+an explicit explanation. These dispositions carry into later reviews. Each
+round re-reviews adjudicated chapters and any chapters whose reviews read changed
+prose, including reverse dependencies. Other chapter reviews are reused.
+`--max-review-rounds 0` disables these extra rounds; values through `10` are
+allowed. A round without prose edits still reconciles adjudications and location
+objections. An identical repair attempt, invalid repairs, the round limit or the spending limit
+stop further attempts and leave the reason visible in `fidelity_closure.json`.
+The whole-book critic runs again after each round, including the final allowed
+round. Earlier blockers can clear only with current retained evidence and a
+resolution reason. `resolved` requires both chapter and whole-book clearance.
+Both kinds of repair share the same round and spending limits; zero rounds
+still assesses and reports whole-book blockers. The final whole-book report is
+bound to the exact drafts, source, synopsis, plan and prompt, and is reused when
+packaging that edition. No additional final critique is needed for identical
+inputs. Continuation includes the saved edition's outstanding whole-book feedback.
+
+`full_run_result.json` separates `execution_status` from `quality_status`.
+Unresolved must-fix findings, regressed or uncertain repairs, missing protected
+text, word-target misses or a book-critic hold produce `status: needs_review`
+and CLI exit code `2`. Successful execution can still create an immutable
+review snapshot with those concerns. `ready_for_editorial_review` means the
+automated checks passed; human review, publication and release remain separate.
+
+A normal resume verifies and returns an existing completed edition without
+generation. To explicitly continue its bounded review loop without repeating
+planning or drafting:
+
+```bash
+python -m forage.full_run run --output work/_full_runs/my-run \
+  --continue-review --max-review-rounds 2 --max-usd 200 --max-calls 600
+```
+
+This verifies the saved edition and its inputs before making paid requests.
+Local edits must be reconciled first; editions already in the reviewer-feedback
+workflow continue through that workflow. Interrupted continuations reuse saved
+responses when resumed with the same flag and round limit. Spending limits
+cover the entire run journal, including the original generation.
+
+Add `--refresh-reviews` to reassess every retained chapter against the saved
+edition before selecting repairs. This uses the current critic prompt, previous
+findings and repair history, then enters the same whole-book assessment and
+bounded repair loop. It requires `--continue-review` and does not repeat planning
+or drafting. A refresh uses the existing spending/call caps; resume an interrupted
+run with the same refresh setting and round limit.
 
 ```bash
 forage draft-two-pass education --segment 007 --segment 027 \
@@ -239,6 +438,17 @@ Reallocates per-segment targets if the assembled total is wildly off book_target
 
 Zero-LLM. Motif concordance, style distribution (sentence length, em-dash frequency, vocab richness), signature fuzzy-match coverage. Flags depleted motifs and style divergence from source.
 
+Meaningful typography has a secondary, 33-word instruction in text drafting
+and editing prompts. Local source inventories and validation check section
+breaks, omission marks, concealed initials, note references, and lineated or
+visual passages. Inventories stay outside model prompts; uncertain matches
+remain unassessed. Findings are advisory only: they add no model calls, repair
+rounds, or acceptance gates. `forage validate` shows them, and full-run review
+packages group them into at most one typography review item per chapter.
+EPUB import retains explicit rules and line breaks; reading and review views
+render rules distinctly and preserve detected verse/literal layout. Exact
+authorial intent and elaborate visual passages still require editorial review.
+
 ### 14. `proofread` — paragraph-level alignment viewer
 
 One Sonnet call per chapter (~$0.15 each). For each chapter, aligns draft paragraphs back to their source paragraphs and classifies each as `verbatim`, `paraphrased`, `compressed`, or `unsupported`. Renders a self-contained HTML file at `work/<book>/proofread.html`:
@@ -248,7 +458,7 @@ One Sonnet call per chapter (~$0.15 each). For each chapter, aligns draft paragr
 - Sentence-aware highlights on the source: red strikethrough for removals and green underline for additions, including readable compression and multiple source paragraphs
 - Substantial rewrites stay plain with an explanatory label; nearby small edits and clear cuts still receive highlights. Identical sentences moved within a comparison stay plain and are labeled as reordered. These are wording comparisons, not judgments of equivalent meaning
 - Source paragraphs shared by several abridged paragraphs are compared together so retained wording is not falsely marked as deleted; quote style and line wrapping alone are ignored
-- Collapsible "source paragraphs not mapped to any draft" section per chapter marks fully cut material in red
+- Fully cut source paragraphs appear beside the next retained source passage (or after the last), with every sentence marked red as a deletion; split mappings show each cut once
 - `unsupported` flags likely drift / fabrication / cross-chapter movement
 
 Alignments cache to `work/<book>/alignments/NNN.json`. Re-running reuses mappings only when their embedded source and draft paragraphs match current files; changed inputs or corrupt caches regenerate. Failed regeneration reports an error and preserves the previous review view. The `--render-only` flag skips freshness checks and LLM calls and re-renders HTML from existing alignments.
@@ -315,7 +525,8 @@ changing the contribution agreement, bump `CONTRIBUTION_TERMS_VERSION` and the
 date in `terms.html` together; keep prior terms in version control. Old receipts
 remain and the next contribution requires fresh acceptance.
 
-Reader APIs: `GET /api/books/reading` lists available completed books;
+Reader APIs: `GET /api/books/reading` lists public releases when hosted
+publication is configured and completed editions in a local preview;
 `GET /api/books/<book-id>/reading` returns clean reading content;
 `GET /api/books/<book-id>/reading.txt` downloads the complete licensed edition.
 
@@ -342,6 +553,15 @@ What it adds over `proofread.html`:
 - **Comment locations** — the original paragraph index, text and anchor remain immutable. The UI uses a separately verified current location: a unique matching passage follows insertions, and review application records explicit destinations for corrected or split passages. Ambiguous or unmatched notes appear under “Notes awaiting a matching passage” with their original text, rather than beside whatever now occupies the old index. `stale` means the reviewed wording changed; it is independent of the open/accepted/resolved/wontfix status.
 - **Revision review** — each published LLM response has **Accept revision** and **Reject with comment** controls. Acceptance closes the note; rejection requires feedback and queues it for the next revision pass. An accepted revision has **Reopen revision**, which returns it to review without requesting generation. Reviewers can update a rejection or accept it to cancel the pending request. The original note remains intact and **Review history** records decisions, comments, authors and the response reviewed. A new model response always needs its own acceptance, and an outdated page cannot decide a newer revision.
 - **Suggested issues** — the chapter text comes first, with a jump button to compact suggestions below it. These are possible issues from automated review, labeled **Needs attention**, **Suggestion**, or **Optional**. Open a card to compare passages, **Dismiss suggestion**, or **Request change with comment**. You can read and annotate without deciding every suggestion.
+- **Paragraph references** — visible source and abridged paragraph numbers start
+  at 1, matching recorded critic citations. Source and abridged paragraphs have
+  separate numbering. Evidence links locate a unique quoted passage in the
+  selected chapter/edition, including fully cut source text; historical,
+  missing or ambiguous passages are never linked by guessing their old number.
+  Earlier-draft and other-chapter citations retain their recorded labels.
+  Existing `?p=` links and comment anchors retain their zero-based indices;
+  `?s=` addresses a source index. Following a citation clears hiding filters,
+  opens cut material when needed, and focuses the destination.
 - **Review history** — a collapsed panel holds changes already made, dismissed or outdated suggestions, detailed critic records and draft diagnostics. Completed repairs retain **Accept revision**, **Reject with comment**, and **Reopen revision**; dismissed suggestions can be reopened. Before/after passages and reasons remain available. Accepting a repair acknowledges the existing draft and does not dismiss other suggestions. Nothing is queued for generation until a reviewer requests a change.
 - **External reruns** — the website records decisions and requests only. An operator runs `review-pull` / `review-sync --apply --republish` separately; there is no website control that starts the pipeline.
 - **Regeneration safety** — feedback exports preserve the originally reviewed text. Application rechecks the target against the actual draft before calling a model and blocks notes without sufficient context. Each generated paragraph decision must identify its target paragraphs in the final draft; that mapping is committed with the draft and ledger, so restart recovery preserves both.
@@ -356,7 +576,10 @@ admin-only. The **Users** button lets administrators list accounts, create a
 reviewer or another administrator, and remove an account. Removal immediately
 revokes its sessions while preserving its review notes and attribution. The last
 administrator and your own account cannot be removed. Click your account name
-to change your password or sign out; a password change ends other sessions.
+to see your account details, then choose **Change password** or **Sign out**;
+a password change ends other sessions. Signing in updates the header and review
+controls immediately, without reloading the page. Returning to an open tab
+refreshes its sign-in status without discarding an unfinished contribution.
 
 | Level | Can |
 | --- | --- |
@@ -487,6 +710,13 @@ records. Remove the obsolete token and signing-key secrets after verifying login
 
 The browser layer skips itself when no Chrome is installed; the rest still runs.
 
+`python -m pytest tests/test_account_ui.py` runs isolated account UI regressions
+against a temporary database. It requires Node's `playwright` package (use
+`NODE_PATH` for an existing installation) and Chromium, optionally selected with
+`FORAGE_TEST_CHROME`. These checks cover failed/delayed session requests, tab
+changes, account/password navigation and mobile layouts; they skip when Node or
+Playwright is absent. They do not access the deployed app or call a model.
+
 ### 16. `review-apply` — human feedback incorporation
 
 Plan-only by default, zero LLM cost unless `--apply` is passed. Reads the
@@ -521,10 +751,16 @@ fanning a global note out across the whole book.
 
 ### 17. `audiobook` — ElevenLabs narration
 
-Paid API stage. Reads `books/<book>/abridgment.txt` (falling back to `work/<book>/abridgment.txt`) and splits the assembled abridgment into bounded narration chunks. A dry run writes a separate preview beneath `work/<book>/audiobook/preview/`, preserving generated audio, text sidecars, and their manifest:
+Paid API stage. Reads the assembled abridgment from the selected workspace. Use
+`--workspace` to select an edition; the command prints the absolute input and
+output paths. If both work and published copies exist but differ, select the
+intended text with `--input`. A free dry run writes a separate preview beneath
+`work/<book>/audiobook/preview/`, preserving generated audio and its provenance:
 
 ```bash
 forage audiobook gatsby --dry-run
+# Preview the current reviewed Secret Adversary edition:
+forage audiobook secret_adversary --workspace work/_full_runs/2026-10-20-opus55 --dry-run
 ```
 
 Generation requires `ELEVENLABS_API_KEY` and a per-book voice id in `books/<book>/metadata.json`:
@@ -546,18 +782,289 @@ Then run:
 forage audiobook gatsby
 ```
 
-`--voice-id <id>` remains available as an explicit one-off override for testing.
+Standalone narration and the production runner share settings resolution:
+explicit flags override metadata, followed by environment/default values.
+Use `audiobook.model_id`; the older `model` alias is also accepted, but conflicting
+values are rejected. Explicit zero/false settings, including `context_chars: 0`,
+are preserved. Voice overrides merge with the other metadata voice settings.
+Known model character limits and stitching support are checked before synthesis.
+
+Narration opens with the book title and author from book metadata or the plan.
+It reads existing chapter headings as part of their chapters. Roman numerals in
+spoken headings are rendered as numbers, so a bare “I” is announced as “Chapter 1.”
+If saved chapter
+text matches the narration input in order, a missing heading is announced as
+“Chapter N.” The combined MP3 inserts a short pause before that announcement.
+Long chapters split at paragraph or sentence boundaries within the character
+limit. Stable IDs such as `ch-006-0001` keep edits in one chapter from renumbering
+later chapters. The introduction has its own clip, and text before the first
+chapter remains in `opening`. When chapter boundaries cannot be verified, the
+stage preserves the supplied text in ordinary sequential chunks.
 
 Outputs:
 
-- `work/<book>/audiobook/chunks/NNNN.txt` - text sent to each request
-- `work/<book>/audiobook/audio/NNNN.mp3` - per-chunk audio
-- `work/<book>/audiobook/audiobook_manifest.json` - chunk hashes, request ids, status, and paths
+- `work/<book>/audiobook/chunks/<chunk-id>.txt` - text sent to each request
+- `work/<book>/audiobook/audio/<chunk-id>.mp3` - per-chunk audio
+- `work/<book>/audiobook/audio/<chunk-id>.timing.json` - original/normalized character timing in seconds relative to this clip
+- `work/<book>/audiobook/audiobook_manifest.json` - chapter IDs, request/audio hashes, synthesis times, status, and paths
 - `work/<book>/audiobook/audiobook.mp3` and `books/<book>/audiobook.mp3` when `ffmpeg` is available and `--combine` is enabled
 
-The stage reuses a chunk only when its successful manifest entry matches the complete synthesis request and verified audio bytes. Changes to prose, voice, model, format, seed, language, normalization, voice settings, or stitched context require fresh audio. Legacy manifests and missing, empty, or modified files regenerate. `--overwrite` forces regeneration. Failed synthesis preserves prior successful files without labeling them current; combination requires every current chunk to be valid. Use `--limit N --no-combine` for a paid smoke test on the first N chunks. By default it sends adjacent text and up to three prior ElevenLabs request ids to improve continuity across chunk boundaries; `--zero-retention` disables request-id stitching for accounts that require it.
+The stage reuses a chunk only when its successful manifest entry matches the
+complete synthesis request and verified audio, text and timing files. Changes to prose, voice,
+model, format, seed, language, normalization, voice settings, or actual neighboring
+context require fresh audio. Continuity uses bounded neighboring text within the
+same chapter, with that exact context included in the request fingerprint. Saved
+provider request IDs are diagnostic only: they cannot expire in a later request
+or cause a regeneration chain. `--no-stitch` disables text context;
+`--zero-retention` controls provider logging for accounts that support it.
 
-With `--combine`, missing ffmpeg, incomplete chunks, combination failures, and publication failures are reported and return a nonzero exit status. `--no-combine` explicitly produces separate chunks. If file replacement and rollback both fail, the chunk error records a retained recovery directory and the original backup path for manual restoration.
+Speech requests use ElevenLabs' [with-timestamps endpoint](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps).
+Timing sidecars bind the original text, audio bytes and request by SHA-256.
+Original character alignment must match the submitted text; normalized alignment
+is saved separately because numbers and abbreviations may expand. Missing or
+malformed alignment is an error, never silently accepted as timed audio.
+Audio manifest v4 requires these files: older untimed chunks require fresh
+synthesis when generation is explicitly run. A dry run never regenerates audio.
+Portable media manifests, snapshots and review packages carry the timing files.
+Times are clip-relative, not offsets in the combined book; deriving a combined
+track requires measured clip durations and accounting for edits/inserted pauses.
+The last spoken character's end is not treated as the audio file's duration.
+
+Progress is atomically checkpointed before synthesis and after each chunk. An
+interruption preserves completed chunks and untouched reusable chunks; a failed
+checkpoint stops further calls. A crash after a provider accepts a request but
+before local completion is recorded can still require repeating that request.
+Transient connection/read failures retry within the configured retry limit.
+
+Manifest version 3 introduces chapter IDs and text-only continuity. Older
+manifests cannot establish equivalent request provenance and regenerate; valid
+version 3 audio remains reusable regardless of age. Missing, empty, or modified
+files regenerate, and `--overwrite` forces regeneration. Failed synthesis
+preserves prior successful files without labeling them current. Use
+`--limit N --no-combine` for a paid smoke test on the first N chunks.
+
+With `--combine`, MP3 format support and ffmpeg availability are checked before
+any synthesis call. Incomplete chunks, combination failures, and publication
+failures return a nonzero exit status. Combination requires every current chunk
+to be valid. `--no-combine` explicitly produces separate chunks without ffmpeg.
+If file replacement and rollback both fail, the chunk error records a retained
+recovery directory and the original backup path for manual restoration.
+
+### 18. `dramatize` — chapter radio-play script
+
+Adapts one existing abridged chapter into a separate dramatic script. Start with
+a free preview of the selected edition:
+
+```bash
+forage dramatize secret_adversary 006 --workspace work/_full_runs/2026-10-20-opus55
+# Paid generation when a current script is not already available:
+forage dramatize secret_adversary 006 --workspace work/_full_runs/2026-10-20-opus55 --execute
+```
+
+The stage reads that chapter's `segments/006.md`, its plan entry and optional
+cast metadata. It does not draft or process the other chapters. The prompt in
+`prompts/dramatize_chapter.md` calls for a faithful, narrator-led radio play:
+preserved dialogue and narrative content, source-supported scene changes,
+speaker assignments, and concise performance directions. Speech tags can become
+speaker/delivery metadata while meaningful action remains spoken narration.
+Unidentified or concealed speakers stay separate to avoid inventing identities
+or revealing a mystery prematurely. Narration-only chapters are supported.
+
+Outputs under the selected workspace:
+
+- `work/<book>/radio_play/chapters/006.json`: authoritative script, source hash,
+  request provenance and actual generation model.
+- `work/<book>/radio_play/chapters/006.txt`: readable script exported from the JSON.
+
+The script contains a cast, scenes, and single-speaker beats. Each beat has
+spoken `text`, separate unspoken `delivery` directions, one-based
+`source_paragraphs`, and an attribution classification. Scene directions and
+sound-effect cues and editorial review notes are also unspoken. Uncertain assignments require an
+explanation and are counted in the CLI result. Every abridged paragraph must
+be referenced in order, including the ending. Structural validation checks
+coverage, IDs and references; an editor still needs to assess fidelity,
+performance directions and inferred speakers. Paragraph numbers refer to the
+input draft after embedded chapter-note metadata is removed.
+
+Script schema v2 requires structured scene `directions` (performance, blocking,
+transition or pause) and `sound_effects` (spot or ambience). Every cue has an ID,
+source paragraph references and an `explicit` or `inferred` basis. Each scene has
+at least one direction; effects can be empty. Production choices such as quiet
+background ambience are distinguished from events explicitly in the prose.
+
+Cues use a beat anchor such as
+`{"beat_id":"beat_0076","edge":"end","quote":"Was it—?"}`. A null quote means
+the whole beat; a quoted substring must occur exactly once in that beat. This
+places the knock before Whittington's invitation to enter without guessing a
+timecode. Anchors must belong to the cue's scene. Pauses specify inserted silence;
+other directions have no duration. Sound cues have a generation prompt, asset
+duration, loop setting, prompt influence, gain and fades. Spot effects have one
+start anchor; looping ambience also has a later end anchor. The asset length
+is distinct from its playback span. Durations use the documented
+[ElevenLabs sound-effect range](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert)
+of 0.5–30 seconds. The script stage specifies effects; it does not generate or mix them.
+
+The existing first two Secret Adversary scripts have been upgraded locally without
+changing their spoken beats or cast. `revise_script()` supports deliberate
+editorial schema upgrades with an expected file hash and unchanged source. It
+archives the previous JSON under `radio_play/history/<chapter>/`, preserves the
+original model/request/output provenance, and records the accepted current inputs
+separately. These revisions are reported as `reused_edited`. Other v1 scripts
+need a deliberate upgrade or `--force` regeneration; they are not silently rewritten.
+
+Optional shared identities in `books/<book>/metadata.json` help keep character
+IDs consistent across independently adapted chapters. These are cast identities,
+not provider voice IDs; actual voice casting comes later:
+
+```json
+{
+  "radio_play": {
+    "cast": [
+      {"id": "tommy", "name": "Tommy", "kind": "character", "description": "", "aliases": ["Tommy Beresford"]},
+      {"id": "tuppence", "name": "Tuppence", "kind": "character", "description": "", "aliases": []}
+    ]
+  }
+}
+```
+
+The narrator is supplied by default. The default model and response-token limit
+live in the prompt; `--model`, `--max-tokens`, and `radio_play.model` can select
+settings. Normal `FORAGE_DRAMATIZE_MODEL` / `FORAGE_MODEL` routing still applies,
+and the preview displays the effective model. Source, cast, prompt, model,
+settings and implementation identities determine reuse. Changing another chapter
+does not invalidate this script. Preview mode makes no model calls or writes.
+
+Edit the JSON's `script` object to correct a speaker, line or direction. Valid
+manual edits are preserved on reuse, and `--execute` rebuilds the text export
+without another model call. If inputs change after manual edits, the stage asks
+for an explicit `--force` before replacing them. Invalid or incomplete model
+responses leave earlier scripts intact. JSON is checkpointed before the derived
+text export so export failures can recover without another generation.
+
+This standalone stage prepares scripts in the selected workspace. To apply
+an authored revision, pass a JSON file containing `reason`, `expected_sha256`
+(the previous script artifact's byte hash), `source_sha256` (the current
+segment's byte hash), and `script` (the revised structured script). The stage
+validates the revised references and archives the previous artifact on execute.
+
+```bash
+forage dramatize-revise <book> <chapter> revision.json --workspace <workspace>
+forage dramatize-revise <book> <chapter> revision.json --workspace <workspace> --execute
+```
+
+For a model-generated sound-only revision, use `dramatize-sound`. It reads the
+current script and source, uses the shared sound-design prompt, and replaces only
+the validated effects. It archives the prior script and records the model and
+request fingerprints. The default transport is Anthropic Message Batches.
+When the scene dialogue is cached, the sound-design prompt includes measured
+beat timing and the playback checks for existing action cues. Use the same
+`--casting` and `--max-chars` settings used to prepare the dialogue if they
+differ from the defaults.
+Preview is free. After generating the cue revision, run the audio preparation
+and mixing stages to render the revised play. Use `dramatize-sound --force`
+to plan another cue pass if a newly synthesized asset falls short in the mix.
+
+```bash
+forage dramatize-sound <book> <chapter> --workspace <workspace> --batch
+forage dramatize-sound <book> <chapter> --workspace <workspace> --batch --execute
+```
+
+Use `--action-target <cue_id>=<seconds>` to revise a specific sustained effect
+to a minimum playback time. The flag is repeatable. The stage measures the
+proposed placement against recorded dialogue before saving it and preserves the
+other cues. Preview the request first, then add `--execute` to run it.
+
+Use `--levels-only` to revise the existing cues' gain and foreground settings
+from the source text. It keeps their assets, anchors and fades, so audio
+preparation can reuse the clips before remixing.
+
+### 19. `radio-play-audio` — dialogue and sound-effect clips
+
+This stage reads a validated script bound to the selected source edition. It
+splits scenes at spoken beat boundaries where possible, uses sentence or word
+boundaries for long beats, and keeps the original beat offsets in the plan.
+ElevenLabs requests use Eleven v4 for dialogue and SFX v3 for sound effects.
+Dialogue requests allow up to 2,000 characters and 10 voices.
+
+The narrator reads the book title and author once before the first retained
+chapter, or before the first retained section in a book without chapters.
+Each chapter or named section opens with its own heading. Source numbering is
+preserved, and unnumbered chapters use their order in the plan. The book credit
+and chapter announcements are separate clips, so updating either can reuse
+the scene audio.
+
+Save a reusable casting file at `work/<book>/radio_play/casting.json`, or pass
+`--casting <path>`. Named roles use their script IDs. Unknown roles use
+`<chapter>:<speaker>` so unrelated labels in different chapters stay distinct.
+An alias can connect a chapter-local role to a recurring voice while retaining
+the original speaker label in the script.
+
+```json
+{
+  "voices": {"narrator": "narrator_voice_id", "visitor": "visitor_voice_id"},
+  "aliases": {"002:unknown_1": "visitor"}
+}
+```
+
+```bash
+forage radio-play-audio <book> <chapter> --workspace <workspace>
+forage radio-play-audio <book> <chapter> --workspace <workspace> --execute
+```
+
+Preview lists the planned clips, missing voices, and action timing checks.
+Execution prepares dialogue first and uses FFmpeg and its timestamps to check
+action playback against each cue's target and available or requested clip
+length. An action that needs a new clip and cannot meet its target blocks
+effect synthesis. A clip that reaches the target and ends before the closing
+anchor still receives a timing review flag.
+The check includes scripted pauses and safe action holds. The mix can add
+foreground lead-ins based on the rendered audio.
+Execution uses `ELEVENLABS_API_KEY` for missing clips. It stores each completed MP3 and its
+request metadata under `radio_play/audio/clips/`, then writes a chapter manifest
+under `radio_play/audio/chapters/`. Identical requests reuse verified clips
+across chapters and script revisions. A change to an effect's gain, fade or
+placement preserves its source audio.
+
+### 20. `radio-play-mix` — finished chapter audio
+
+```bash
+forage radio-play-mix <book> <chapter> --workspace <workspace>
+```
+
+With FFmpeg on `PATH`, this stage verifies the prepared clips against the
+selected script and opening, places the applicable announcements before the
+first scene, and resolves scripted pauses and effects using dialogue
+timestamps. It applies the cue levels, fades and ambience loops, then writes a
+normalized MP3 and a timeline under `work/<book>/radio_play/audio/mixes/`.
+Printed section breaks in the source get at least a 1.5-second pause, using
+the spoken beats' source references to place it. Ordinary scene transitions
+use a 0.65-second gap.
+Within a scene, the mixer uses recorded turn boundaries to give ordinary
+questions and replies at least 0.4 seconds of space. A quick reply targets
+0.15 seconds, and a dramatic reply can use a longer scripted pause.
+Interruptions and overlapping speech keep their timing. Narration that
+resumes in a new source paragraph gets at least 0.5 seconds after dialogue.
+The mixer calibrates effect sources before applying their scripted gain. It
+levels ambience to a −21 dBFS RMS reference with peak headroom, and levels spot
+and action effects by peak. An `action` cue fades out within its start and end
+anchors. A short nonrepeating clip is flagged for review, and a loopable clip
+can fill the scene's supported action window. An optional `min_playback_seconds`
+lets the mixer use an existing pause or add up to two seconds at a clean beat
+boundary to finish the action before speech resumes. The mix report flags an
+action that still falls short of its preferred duration.
+
+The mixer assesses spot and action effects using their active audio against the
+dialogue and room tone at their actual anchors. The script sets each cue's
+gain from the force of the described action and the listening perspective.
+For `mix.foreground: true`, the mixer gives gentle cues an audibility
+target and raises that target for stronger cues. It can add up to 6 dB
+within the effect's peak headroom. If more space is needed
+and the cue starts at a clean narrator-beat boundary, it can insert a lead-in
+of up to 1.8 seconds. Cues without the marker use their scripted level and
+timing. The timeline records scripted levels, automatic adjustments, and cues
+still flagged for listening review.
+To adjust a cue, revise the script, prepare the clips again, then rerun the mix.
+The mixer runs locally, and the clip stage reuses unchanged provider requests.
 
 ## Legacy LLM stages (optional)
 
@@ -654,6 +1161,8 @@ forage review-apply <book>          # plan human-feedback repair pass (zero LLM 
 forage review-apply <book> --apply  # apply feedback and update review_apply_ledger.json
 forage audiobook <book> --dry-run   # split abridgment into ElevenLabs chunks
 forage audiobook <book>             # generate using metadata audiobook.voice_id
+forage dramatize <book> <chapter>    # free preview of a chapter radio-play adaptation
+forage dramatize <book> <chapter> --execute  # generate a separate dramatic script
 forage report [<book>]              # standard results row (all books if no arg)
 ```
 
@@ -741,7 +1250,9 @@ metadata audiobook settings/environment defaults. Integrated review audio suppor
 MP3 (`mp3_22050_32` or `mp3_44100_32/64/96/128/192`). By default all chunks must
 successfully combine via ffmpeg; combination failure fails the stage.
 `--audio-chunks-only` explicitly produces a complete set of independently playable
-chunks. The runner never treats a partial chunk limit as a complete audiobook.
+chunks. Both entry points use the chapter boundaries, text context, settings and
+per-chunk recovery described above. The runner never treats a partial chunk limit
+as a complete audiobook.
 
 Graphics adapt the full included chapter set unless `--graphic-chapters` selects
 specific chapter IDs. The integrated layout is one lettered frame per page,
@@ -966,7 +1477,11 @@ forage/
     summarizer.py                  # ~30-sentence prose synopsis, chunked chaining
     drafter.py                     # drafter + merge-group draft + fallback
     cuts.py                        # removable-material prepass
+    anthropic_batch.py             # durable Message Batches jobs and recovery
     audiobook.py                   # ElevenLabs TTS chunking + audio artifacts
+    audio_timing.py                 # provider response/alignment validation
+    audio_settings.py              # shared narration settings and validation
+    dramatize.py                   # chapter radio-play adaptation + validation
     critics.py                     # signature critic
     coherence.py                   # structural coherence critic
     book_critic.py                 # synopsis-vs-abridgment verifier
@@ -1042,10 +1557,13 @@ forage/
       book_critic.json             # per-synopsis-sentence verdicts
       coherence_report.json        # structural coherence findings
       audiobook/
-        chunks/NNNN.txt            # per-request narration text
-        audio/NNNN.mp3             # per-request ElevenLabs audio
-        audiobook_manifest.json    # request ids, hashes, paths, status
+        chunks/<chunk-id>.txt      # chapter-based or sequential narration text
+        audio/<chunk-id>.mp3       # per-request ElevenLabs audio
+        audiobook_manifest.json    # chapter/request/audio/timing provenance and progress
         audiobook.mp3              # combined audio when ffmpeg is available
+      radio_play/chapters/
+        NNN.json                   # dramatic script, speakers, directions, provenance
+        NNN.txt                    # readable script export (unspoken cues labelled)
       proofread.html               # self-contained alignment viewer
       editorial/edits.json         # published review queue (from forage serve)
       editorial/review_apply_ledger.json

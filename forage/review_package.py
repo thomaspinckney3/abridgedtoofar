@@ -116,7 +116,7 @@ def _stage_media(work_book: Path, dest: Path, book_id: str) -> None:
         raise ValueError("media index book identity mismatch")
     _copy_json(index_path, dest / "media_manifest.json")
     for target in index["targets"]:
-        for key in ("path", "text_path"):
+        for key in ("path", "text_path", "timing_path"):
             if key not in target:
                 continue
             relative = target[key]

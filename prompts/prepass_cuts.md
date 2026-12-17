@@ -4,6 +4,11 @@ max_tokens: 12000
 ---
 You are building a "cuts inventory" for an abridgment of **{{book.title}}** by {{book.author}}. Enumerate characters, subplots, and digressions that a careful abridger could REMOVE without materially changing a reader's sense of the book's plot, themes, or central characters.
 
+Keep quoted letters, newspaper articles, book excerpts, and similar documents
+complete and verbatim by default. Apply this when evaluating whole-chapter
+skips and relocated kernels. Recommend shortening a quotation only for a
+strong editorial reason such as multi-page length, and state that reason.
+
 {% if synopsis %}# Authoritative synopsis
 
 The abridgment must preserve everything that appears in this {{ synopsis.splitlines()|length }}-sentence synopsis. Treat the synopsis as the shape the abridgment must hold to; anything orthogonal to it is a candidate for cutting.

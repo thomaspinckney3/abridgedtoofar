@@ -4,7 +4,7 @@ All checks are pure Python — no LLM calls. Outputs are deterministic,
 reviewable, and cheap. Per spec: text-derivable properties flow through
 tooling, not LLM inference.
 
-Three check families are wired:
+Four check families are wired:
   1. Fuzzy signature preservation — for each segment's plan signatures,
      is the passage_hint present in the drafted text? (uses text_norm.)
   2. Motif concordance — for each book motif, counts indicative-phrase
@@ -12,6 +12,8 @@ Three check families are wired:
      segment's own compression ratio.
   3. Style distribution — sentence length stats, punctuation density,
      vocabulary richness. Source vs draft, per-segment and book-level.
+  4. Typography — source marks/layout with conservative, advisory-only
+     retention checks. Ambiguous or wholly cut contexts remain unassessed.
 
 The validation report is a structured dict; the CLI renders it as tables.
 """
@@ -25,6 +27,7 @@ from pathlib import Path
 
 from .artifacts import Book, segment_source_path
 from .text_norm import count_phrases, fuzzy_contains
+from .text_structure import check_structure
 
 # Thresholds
 MOTIF_DEPLETION_RATIO = 0.5   # flag when retention < compression * THIS
@@ -197,6 +200,7 @@ class SegmentValidation:
     source_words: int
     draft_words: int
     signature: SegmentSigReport | None
+    structure: dict | None = None  # Advisory; never a repair or acceptance gate.
 
 
 @dataclass
@@ -257,6 +261,7 @@ def validate_book(book: Book, plan: dict) -> ValidationReport:
             segment_id=sid, title=seg.get("title", ""), status="drafted",
             source_words=len(source.split()), draft_words=draft_words,
             signature=sig_report,
+            structure=check_structure(source, draft),
         ))
         drafted_sources.append(source)
         drafted_texts.append(draft)

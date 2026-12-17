@@ -36,6 +36,13 @@ invent new dialogue. If the source already has a short attribution such as
 `Tommy said`, `Tuppence asked`, or an action beat that identifies the speaker,
 prefer restoring that over rewriting the exchange.
 
+Keep quoted letters, newspaper articles, book excerpts, and similar documents
+complete and verbatim as they appear in the source. Shorten a quotation only for
+a strong editorial reason such as multi-page length. Keep retained excerpts
+verbatim, mark omissions clearly, and explain the reason with the repair.
+
+As a secondary typography check, preserve meaningful marks and layout in retained material: section breaks, omissions, concealed names, note links, and document/verse boundaries. Keep symbol-based clues exact; leave uncertain visual cases for review.
+
 Return ONLY one JSON object and nothing else.
 
 {

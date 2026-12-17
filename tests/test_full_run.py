@@ -47,7 +47,7 @@ def test_review_requires_full_coverage_and_both_evidence_endpoints():
     review = {
         "chapter": "007", "coverage": [{"axis": a} for a in AXES],
         "verdict": "needs_repair", "dependencies": [],
-        "findings": [{"id": "F1", "axis": "dialogue", "priority": "must_fix",
+        "findings": [{"id": "F1", "axis": "dialogue", "priority": "must_fix", "impact": "reader_confusion",
                       "evidence": [{"document": "007.source", "paragraph": 1, "quote": "source"}]}],
     }
     with pytest.raises(ValueError, match="source and revision"):
@@ -102,14 +102,49 @@ def test_journal_exact_response_reuse_has_no_network_call(tmp_path):
     assert Journal(tmp_path, client=object())(**request).text == "done"
 
 
+def test_planning_recovery_reuses_saved_attempts_and_keeps_a_finite_limit():
+    from forage.full_run import validated_json
+    from forage.llm import LLMResponse
+
+    saved = {}
+    paid = []
+    request = dict(prompt="Plan chapters", stage="planning", model="test")
+    values = [{"error": "Quote absent from source"},
+              {"error": "Cross-chapter evidence occurs only locally"},
+              {"valid": True}]
+
+    def generate(**req):
+        key = json.dumps(req, sort_keys=True)
+        if key not in saved:
+            saved[key] = LLMResponse(json.dumps(values[len(paid)]), "test", 1, 1, 1, "end_turn")
+            paid.append(req)
+        return saved[key]
+
+    def validate(value):
+        if "error" in value:
+            raise ValueError(value["error"])
+        return value
+
+    with pytest.raises(ValueError, match="Cross-chapter"):
+        validated_json(generate, request, validate)
+    assert len(paid) == 2
+    assert validated_json(generate, request, validate, attempts=3) == {"valid": True}
+    assert len(paid) == 3
+    assert paid[-1]["stage"] == "planning:corrected:corrected"
+    assert "Cross-chapter evidence occurs only locally" in paid[-1]["prompt"]
+    assert request["prompt"] == "Plan chapters"
+
+
 @pytest.mark.parametrize("snapshot_valid", [True, False])
-def test_resume_keeps_latest_completed_revision_without_regenerating(tmp_path, monkeypatch, snapshot_valid):
+@pytest.mark.parametrize('unresolved', [0, 1])
+def test_resume_keeps_latest_completed_revision_without_regenerating(tmp_path, monkeypatch, snapshot_valid, unresolved):
     from types import SimpleNamespace
     from forage.full_run import run_book
     from forage import publication
     book = SimpleNamespace(work_dir=tmp_path, book_id="example")
     result = {"review_revision": "latest-repaired", "final_review_label": "release_review",
-              "status": "complete"}
+              "status": "complete", "book_critic": "ship", "words": 100, "target_words": 100,
+              "chapters": 1, "exact_target_chapters": 1, "unresolved_must_fix": unresolved}
     (tmp_path / "full_run_result.json").write_text(json.dumps(result))
     verified = []
 
@@ -123,7 +158,11 @@ def test_resume_keeps_latest_completed_revision_without_regenerating(tmp_path, m
 
     monkeypatch.setattr(publication, "verify_revision", verify)
     if snapshot_valid:
-        assert run_book(book, forbidden_generation, 4) == result
+        resumed = run_book(book, forbidden_generation, 4)
+        assert resumed['review_revision'] == result['review_revision']
+        assert resumed['execution_status'] == 'complete'
+        assert resumed['status'] == ('needs_review' if unresolved else 'complete')
+        assert resumed['quality_blockers'] == (['unresolved_must_fix'] if unresolved else [])
     else:
         with pytest.raises(ValueError, match="checksum mismatch"):
             run_book(book, forbidden_generation, 4)

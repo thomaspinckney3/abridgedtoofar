@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Optional
 
 from .artifacts import Book, read_json, segment_source_path
-from .book_critic import _read_abridgment, _split_synopsis_sentences
+from .book_critic import _read_abridgment, _split_synopsis_sentences, critic_request
 from .chapter_classifier import SAMPLE_WORDS
 from .coherence import _coherence_segment_ids
 from .cuts import (_build_chapter_blocks, _partition_into_chunks,
@@ -539,26 +539,9 @@ def _book_critic_rows(book: Book) -> list[AuditRow]:
     if not abridgment.strip():
         return [AuditRow("critic:book", "book", "blocked",
                          note="missing abridgment or segment content")]
-    partial_note = (
-        "**Note:** the abridgment is PARTIAL — some chapters may not "
-        "yet be drafted. Missing material in the partial may reflect "
-        "incompleteness rather than preservation failures; note this in "
-        "the `note` field for any missing sentence whose content would "
-        "plausibly appear in an undrafted chapter."
-        if is_partial else "")
-    prompt = load_prompt("critic_book")
-    rendered = prompt.render(
-        sentences=sentences,
-        partial_note=partial_note,
-        abridgment=abridgment,
-    )
-    return [_row_for_request(
-        stage=f"critic:book:{book.book_id}",
-        request="book",
-        prompt=rendered,
-        model=prompt.config.get("model", "anthropic:claude-sonnet-5-5"),
-        max_tokens=prompt.config.get("max_tokens", 8000),
-    )]
+    request, _ = critic_request(book, sentences, abridgment, is_partial)
+    return [_row_for_request(request='book', **{k: request[k] for k in
+                             ('stage', 'prompt', 'model', 'max_tokens')})]
 
 
 def _coherence_rows(book: Book) -> list[AuditRow]:

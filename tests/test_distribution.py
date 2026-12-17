@@ -41,6 +41,11 @@ source.write_text('CHAPTER 1\n\nA tiny book for a zero-cost plan.\n')
 assert Path(forage.__file__).is_relative_to(Path(sys.argv[1]))
 assert 'Faithful' in resources.resource_path('spec/ABRIDGMENT_SPEC.md').read_text() or resources.resource_path('spec/ABRIDGMENT_SPEC.md').stat().st_size > 1000
 assert load_prompt('draft_lean').config['model']
+assert load_prompt('dramatize_chapter').config['model']
+from forage import book_feedback, fidelity_closure, repair_memory
+for stage in ['fidelity', 'fidelity_repair']:
+    assert load_prompt('fidelity_review' if stage == 'fidelity' else stage).config['model']
+    assert all(not item['missing'] for item in source_fingerprint_for_stage(stage)['files'])
 assert all(not item['missing'] for item in source_fingerprint_for_stage('draft')['files'])
 assert (Path(forage.__file__).parent / 'webapp/static/app.js').is_file()
 book = load_book('tiny', workspace=root, create=False)
@@ -53,6 +58,22 @@ atomic_json(book.work_dir / 'plan.json', {'segments': [{'id': '001', 'title': 'T
 (book.work_dir / 'segments').mkdir()
 (book.work_dir / 'segments/001.md').write_text('A traveler crosses the old stone bridge and comes home.')
 atomic_json(book.work_dir / 'segments/001.checks.json', {'status':'drafted'})
+from forage import dramatize
+assert all(not item['missing'] for item in source_fingerprint_for_stage('dramatize')['files'])
+assert dramatize.dramatize_chapter(book, '001')['status'] == 'planned'
+assert not (book.work_dir / 'radio_play').exists()
+def adapt(**kwargs):
+    script = {'chapter_id':'001', 'speakers':[dramatize.NARRATOR], 'review_notes':[],
+        'scenes':[{'id':'scene_001', 'title':'Home', 'setting':'', 'directions':[
+            {'id':'dir_001','kind':'performance','instruction':'Let the arrival settle.',
+             'anchor':{'beat_id':'beat_0001','edge':'start','quote':None},'duration_seconds':None,
+             'source_paragraphs':[1],'basis':'inferred'}], 'sound_effects':[], 'beats':[
+            {'id':'beat_0001', 'speaker':'narrator', 'text':'A traveler crosses the old stone bridge and comes home.',
+             'delivery':[], 'source_paragraphs':[1], 'attribution':'narration', 'attribution_note':''}]}]}
+    return LLMResponse(json.dumps(script), 'mock', 0, 0, 0, 'stop')
+adapted = dramatize.dramatize_chapter(book, '001', execute=True, generate=adapt)
+assert Path(adapted['script_path']).is_relative_to(root / 'work')
+assert 'RADIO PLAY' in Path(adapted['text_path']).read_text()
 def storyboard(**kwargs):
     payload=json.loads(kwargs['prompt'][kwargs['prompt'].index('{'):])
     return LLMResponse(json.dumps({'frames':[{'id':u['id'],'image_prompt':'A traveler on a bridge.','caption':'He comes home.'} for u in payload['units']]}), 'mock', 0, 0, 0, 'stop')

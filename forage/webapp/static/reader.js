@@ -53,11 +53,20 @@ function link(text, href, primary = false) {
 }
 
 function download(book) {
-  return node('a', {href: book.download_url, class: 'reader-button', download: `${book.book_id}-abridged.txt`}, 'Download plain text');
+  return node('a', {href: book.download_url, class: 'reader-button', download: `${book.book_id}-abridged.txt`}, 'Download text');
 }
 
-function lengthLabel(book) {
-  return `${book.word_count.toLocaleString()} words · Abridged edition`;
+function audiobookURL(book) {
+  const url = new URL(book.reading_url, location.origin);
+  url.searchParams.set('view', 'audio');
+  return url.pathname + url.search;
+}
+
+function showAudiobook(book) {
+  history.replaceState({}, '', audiobookURL(book));
+  document.title = `${book.title} — Audiobook — Abridged Too Far`;
+  main.replaceChildren(node('audio', {id: 'audiobook', class: 'reader-audiobook', controls: true,
+    preload: 'metadata', src: book.audiobook_url, 'aria-label': `${book.title} audiobook`}));
 }
 
 function license(book) {
@@ -76,15 +85,10 @@ async function library(turn) {
   currentBook = null; currentKey = null;
   document.title = 'Abridged Too Far — reading library';
   const intro = node('section', {class: 'library-intro'},
-    node('p', {class: 'eyebrow'}, 'The reading room'), node('h1', {}, 'A shorter way into a good book.'),
-    node('p', {}, 'Read an abridged edition here, or download the complete abridgment as plain text to take with you.'));
-  const grid = node('div', {class: 'reading-grid'}, books.map((book, index) => node('article', {class: 'reading-card'},
-    node('span', {class: 'book-mark', 'aria-hidden': 'true'}, String(index + 1).padStart(2, '0')),
-    node('h2', {}, node('a', {href: book.reading_url, 'data-reader-link': true}, book.title)),
-    book.author ? node('p', {class: 'author'}, `by ${book.author}`) : null,
-    node('p', {class: 'book-length'}, lengthLabel(book)),
-    node('div', {class: 'card-actions'}, link('Read book', book.reading_url, true),
-      node('a', {href: book.download_url, download: `${book.book_id}-abridged.txt`}, 'Download .txt')))));
+    node('p', {class: 'eyebrow'}, 'The reading room'), node('h1', {}, 'A shorter way into a good book.'));
+  const grid = node('div', {class: 'reading-grid'}, books.map(book =>
+    node('a', {class: 'reading-card', href: book.reading_url, 'data-reader-link': true},
+      node('h2', {}, book.title))));
   main.replaceChildren(intro, books.length ? grid : node('p', {class: 'reader-status'}, 'Completed reading editions will appear here when they are available.'));
 }
 
@@ -99,7 +103,6 @@ function showChapter(book, requested) {
   const chapter = book.chapters[index];
   if (!chapter) throw new Error('This reading edition has no text.');
   history.replaceState({}, '', chapterURL(book, chapter.id));
-  currentKey = `${book.book_id}:${book.publication_revision || ''}:${book.edition_id}`;
   document.title = `${book.title} — ${chapter.title} — Abridged Too Far`;
   const picker = node('select', {id: 'reader-chapter', 'aria-labelledby': 'reader-contents-label', onchange: e => go(chapterURL(book, e.target.value))},
     book.chapters.map(item => node('option', {value: item.id, selected: item.id === chapter.id}, item.title)));
@@ -112,20 +115,25 @@ function showChapter(book, requested) {
     smaller.disabled = fontSize === 16; larger.disabled = fontSize === 28;
   };
   smaller.addEventListener('click', () => resize(-2)); larger.addEventListener('click', () => resize(2)); resize(0);
+  const actions = node('nav', {class: 'reading-actions', 'aria-label': 'Edition downloads and listening'},
+    download(book), book.audiobook_url ? link('Listen', audiobookURL(book)) : null);
   const heading = node('header', {class: 'book-heading'},
     node('p', {class: 'eyebrow'}, 'Abridged edition'), node('h1', {}, book.title),
     book.author ? node('p', {class: 'author'}, `by ${book.author}`) : null,
     node('p', {class: 'book-length'}, `${book.word_count.toLocaleString()} words · Abridged Too Far`));
   const tools = node('div', {class: 'reading-tools'},
     node('label', {class: 'chapter-picker'}, node('span', {id: 'reader-contents-label'}, 'Contents'), picker),
-    node('div', {class: 'type-controls', role: 'group', 'aria-label': 'Text size'}, smaller, larger), download(book));
+    node('div', {class: 'type-controls', role: 'group', 'aria-label': 'Text size'}, smaller, larger));
   const prose = node('article', {class: 'reading-prose', 'aria-labelledby': 'reading-chapter-title'},
-    node('h2', {id: 'reading-chapter-title'}, chapter.title), chapter.paragraphs.map(text => node('p', {}, text)));
+    node('h2', {id: 'reading-chapter-title'}, chapter.title), chapter.paragraphs.map((text, i) =>
+      chapter.paragraph_styles?.[i] === 'section-break'
+        ? node('hr', {class: 'text-section-break', 'aria-label': 'Section break'})
+        : node('p', {class: `typography-${chapter.paragraph_styles?.[i] || 'prose'}`}, text)));
   const nav = node('nav', {class: 'chapter-navigation', 'aria-label': 'Book navigation'},
     index > 0 ? link('← Previous', chapterURL(book, book.chapters[index - 1].id)) : link('← Library', '/read'),
     node('span', {}, book.chapters.length > 1 ? `${index + 1} of ${book.chapters.length}` : 'The complete book'),
     index + 1 < book.chapters.length ? link('Next →', chapterURL(book, book.chapters[index + 1].id), true) : link('Back to library', '/read'));
-  main.replaceChildren(heading, tools, prose, nav, license(book));
+  main.replaceChildren(actions, heading, tools, prose, nav, license(book));
 }
 
 async function render() {
@@ -150,7 +158,12 @@ async function render() {
         currentBook = book;
       }
       if (turn !== navigation) return;
-      showChapter(currentBook, params.get('c'));
+      currentKey = `${currentBook.book_id}:${currentBook.publication_revision || ''}:${currentBook.edition_id}`;
+      if (currentBook.audiobook_url && (params.get('view') === 'audio' || location.hash === '#audiobook')) {
+        showAudiobook(currentBook);
+      } else {
+        showChapter(currentBook, params.get('c'));
+      }
     }
   } catch (error) {
     if (turn !== navigation) return;

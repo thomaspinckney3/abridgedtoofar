@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.audio_fixtures import timing
 from forage import audiobook
 from forage.artifacts import Book
 
@@ -31,7 +32,7 @@ def narration(tmp_path, monkeypatch):
         if state.fail:
             raise audiobook.AudiobookError("fixture synthesis failure")
         return (b"" if state.empty else f"audio-{len(state.calls)}".encode(),
-                {"request_id": f"request-{len(state.calls)}", "character_cost": "9"})
+                {"request_id": f"request-{len(state.calls)}", "character_cost": "9", "timing": timing(request["text"])})
 
     def no_network(*args, **kwargs):
         raise AssertionError("live network calls are forbidden in this test")
@@ -44,6 +45,8 @@ def narration(tmp_path, monkeypatch):
     monkeypatch.setenv("ELEVENLABS_API_KEY", "offline-fixture")
     monkeypatch.setattr(audiobook.ElevenLabsClient, "text_to_speech", fake_tts)
     monkeypatch.setattr(audiobook.urllib.request, "urlopen", no_network)
+    which = audiobook.shutil.which
+    monkeypatch.setattr(audiobook.shutil, "which", lambda name: "/fixture/ffmpeg" if name == "ffmpeg" else which(name))
     state.fake_combine = fake_combine
 
     def run(**kwargs):
@@ -72,8 +75,8 @@ def test_success_and_unchanged_stitched_reuse(narration):
         assert entry["audio_sha256"] == hashlib.sha256(audio).hexdigest()
         assert entry["audio_size"] == len(audio)
         assert entry["request_sha256"]
-    assert narration.calls[1]["previous_request_ids"] == ["request-1"]
-    assert narration.calls[1]["previous_text"] is None
+    assert "previous_request_ids" not in narration.calls[1]
+    assert narration.calls[1]["previous_text"] == "A" * 700
     second = narration.run(max_chars=1000)
     assert (second.generated_count, second.skipped_count, second.error_count) == (0, 3, 0)
     assert len(narration.calls) == 3
@@ -114,11 +117,8 @@ def test_neighbor_change_invalidates_affected_stitched_chunks(narration, logging
     three_chunks(narration, last="D")
     result = narration.run(max_chars=1000, enable_logging=logging)
     assert (result.generated_count, result.skipped_count) == (2, 1)
-    if logging:
-        assert narration.calls[-1]["previous_request_ids"] == ["request-1", "request-4"]
-    else:
-        assert narration.calls[-1]["previous_request_ids"] is None
-        assert narration.calls[-1]["previous_text"] == "B" * 700
+    assert "previous_request_ids" not in narration.calls[-1]
+    assert narration.calls[-1]["previous_text"] == "B" * 700
 
 
 def test_unstitched_neighbor_change_does_not_invalidate_other_chunks(narration):
@@ -288,7 +288,7 @@ def test_failure_does_not_stitch_later_chunk_to_old_request_ids(narration, monke
     monkeypatch.setattr(audiobook.ElevenLabsClient, "text_to_speech", fail_middle)
     result = narration.run(max_chars=1000, overwrite=True)
     assert (result.generated_count, result.error_count) == (2, 1)
-    assert narration.calls[-1]["previous_request_ids"] is None
+    assert "previous_request_ids" not in narration.calls[-1]
     assert narration.calls[-1]["previous_text"] == "B" * 700
 
 

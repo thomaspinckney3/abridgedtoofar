@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Optional
 
 from .source_fingerprint import source_fingerprint_for_stage
+from .anthropic_batch import BatchError, BatchStore, BatchTransport
 
 
 @dataclass
@@ -42,6 +43,7 @@ class LLMResponse:
     stop_reason: Optional[str]
     cache_read_tokens: Optional[int] = None
     cache_write_tokens: Optional[int] = None
+    transport: Optional[str] = None
 
     @property
     def is_truncated(self) -> bool:
@@ -94,16 +96,42 @@ from contextvars import ContextVar
 
 _RUN_MODELS = ContextVar("forage_run_models", default=None)
 _RUN_REPLAY = ContextVar("forage_run_replay", default=None)
+_BATCH_MODE = ContextVar("forage_anthropic_batch", default=None)
+
+
+def batch_enabled(value=None) -> bool:
+    if value is None:
+        value = _BATCH_MODE.get()
+    if value is None:
+        raw = os.environ.get("FORAGE_ANTHROPIC_BATCH", "0")
+        if raw not in ("0", "1"):
+            raise ValueError("FORAGE_ANTHROPIC_BATCH must be 0 or 1")
+        value = raw == "1"
+    if type(value) is not bool:
+        raise ValueError("batch must be a boolean")
+    return value
 
 
 @contextmanager
-def production_context(models, replay_dir):
+def batch_mode(enabled=None):
+    token = _BATCH_MODE.set(batch_enabled(enabled))
+    try:
+        yield
+    finally:
+        _BATCH_MODE.reset(token)
+
+
+@contextmanager
+def production_context(models, replay_dir, *, batch=None):
+    enabled = batch_enabled(batch)
     token = _RUN_MODELS.set(models)
     cache_token = _RUN_REPLAY.set(replay_dir)
+    batch_token = _BATCH_MODE.set(enabled)
     try:
         yield
     finally:
         _RUN_REPLAY.reset(cache_token)
+        _BATCH_MODE.reset(batch_token)
         _RUN_MODELS.reset(token)
 
 
@@ -175,6 +203,7 @@ def _replay_save(key: str, model: str, resp: "LLMResponse", stage: str) -> None:
             "cache_write_tokens": resp.cache_write_tokens,
             "duration_s": resp.duration_s,
             "stop_reason": resp.stop_reason,
+            "transport": resp.transport,
         },
     }
     replay_cache_path(key).write_text(json.dumps(data, indent=2))
@@ -248,6 +277,7 @@ def complete(
                 cache_write_tokens=r.get("cache_write_tokens"),
                 duration_s=r.get("duration_s", 0.0),
                 stop_reason=r.get("stop_reason"),
+                transport=r.get("transport"),
             )
             if _STREAM_SINK is not None:
                 _STREAM_SINK(f"[REPLAY:{key[:8]}]\n{resp.text}")
@@ -258,10 +288,18 @@ def complete(
 
     start = time.time()
     if provider == "anthropic":
-        resp = _anthropic(prompt=prompt, model_id=model_id, system=system,
-                          max_tokens=max_tokens, temperature=temperature,
-                          cache=cache, cached_prompt=cached_prompt,
-                          tools=tools, thinking=thinking)
+        request = dict(prompt=prompt, model_id=model_id, system=system,
+                       max_tokens=max_tokens, temperature=temperature,
+                       cache=cache, cached_prompt=cached_prompt, tools=tools, thinking=thinking)
+        if batch_enabled():
+            try:
+                resp = _anthropic_batch(work_dir=work_dir, **request)
+            except BatchError:
+                raise
+            except Exception as error:
+                raise BatchError(f"Anthropic batch failed; no streaming fallback: {error}") from error
+        else:
+            resp = _anthropic(**request)
     elif provider == "openai":
         # OpenAI has no equivalent of Anthropic's prompt-prefix caching, so
         # flatten cached_prompt + prompt into a single user message.
@@ -336,35 +374,31 @@ def _with_retries(fn, *, attempts: int = 3,
     raise last
 
 
-def _anthropic(*, prompt: str, model_id: str, system: Optional[str],
-               max_tokens: int, temperature: Optional[float],
-               cache: bool,
-               cached_prompt: Optional[str] = None,
-               tools: Optional[list[dict]] = None,
-               thinking: Optional[str] = None) -> LLMResponse:
-    import anthropic
-    read_timeout = _env_float("FORAGE_ANTHROPIC_READ_TIMEOUT_S",
-                              DEFAULT_ANTHROPIC_READ_TIMEOUT_S)
-    text_timeout = _env_float("FORAGE_ANTHROPIC_TEXT_TIMEOUT_S", read_timeout)
-    workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID")
-    client = anthropic.Anthropic(
-        default_headers={"anthropic-workspace-id": workspace} if workspace else {},
-        timeout=anthropic.Timeout(connect=30.0, read=read_timeout,
-                                  write=60.0, pool=30.0)
-    )
-    if cached_prompt is not None:
-        # Two blocks: cached prefix + uncached tail. Prefix carries the
-        # cache_control; the tail is plain text so it doesn't extend the
-        # cached segment (only content up to and including a breakpoint is
-        # cached, so putting cache_control on the tail would cache everything).
-        content = [
-            {"type": "text", "text": cached_prompt,
-             "cache_control": {"type": "ephemeral"}},
-            {"type": "text", "text": prompt},
-        ]
-    elif cache:
-        content = [{"type": "text", "text": prompt,
-                    "cache_control": {"type": "ephemeral"}}]
+def cache_lifetime(value=None) -> str:
+    value = value or os.environ.get("FORAGE_ANTHROPIC_CACHE_TTL", "5m")
+    if value not in ("5m", "1h", "off"):
+        raise ValueError("Anthropic cache TTL must be 5m, 1h or off")
+    return value
+
+
+def cache_control(ttl=None) -> dict | None:
+    lifetime = cache_lifetime(ttl)
+    if lifetime == "off":
+        return None
+    return {"type": "ephemeral", **({"ttl": "1h"} if lifetime == "1h" else {})}
+
+
+def anthropic_params(*, prompt, model_id, system=None, max_tokens=4096,
+                     temperature=None, cache=False, cached_prompt=None, tools=None, thinking=None):
+    if cached_prompt is not None or cache:
+        prefix = {"type": "text", "text": cached_prompt if cached_prompt is not None else prompt}
+        control = cache_control()
+        if control is not None:
+            prefix["cache_control"] = control
+        content = [prefix]
+        # Keep the prefix and tail separate even when sending them uncached.
+        if cached_prompt is not None:
+            content.append({"type": "text", "text": prompt})
     else:
         content = prompt
     kwargs = {
@@ -381,6 +415,50 @@ def _anthropic(*, prompt: str, model_id: str, system: Optional[str],
     if thinking:
         kwargs["thinking"] = {"type": "adaptive"}
         kwargs["output_config"] = {"effort": thinking}
+
+    return kwargs
+
+
+def _anthropic_batch(*, work_dir, **request) -> LLMResponse:
+    import anthropic
+    workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID")
+    client = anthropic.Anthropic(
+        default_headers={"anthropic-workspace-id": workspace} if workspace else {},
+        timeout=anthropic.Timeout(connect=30, read=120, write=120, pool=30))
+    root = Path(work_dir) / ".batches" if work_dir is not None else replay_cache_root().parent / ".batches"
+    transport = BatchTransport(BatchStore(root, client), collect_seconds=0)
+    message = transport.complete(anthropic_params(**request))
+    usage = message["usage"]
+    response = LLMResponse(
+        text="".join(block["text"] for block in message["content"] if block["type"] == "text"),
+        model="anthropic:" + request["model_id"], input_tokens=usage.get("input_tokens"),
+        output_tokens=usage.get("output_tokens"), duration_s=0,
+        stop_reason=message.get("stop_reason"), cache_read_tokens=usage.get("cache_read_input_tokens"),
+        cache_write_tokens=usage.get("cache_creation_input_tokens"), transport="batch")
+    if _STREAM_SINK is not None:
+        _STREAM_SINK(response.text)
+    return response
+
+
+def _anthropic(*, prompt: str, model_id: str, system: Optional[str],
+               max_tokens: int, temperature: Optional[float],
+               cache: bool,
+               cached_prompt: Optional[str] = None,
+               tools: Optional[list[dict]] = None,
+               thinking: Optional[str] = None) -> LLMResponse:
+    import anthropic
+    read_timeout = _env_float("FORAGE_ANTHROPIC_READ_TIMEOUT_S",
+                              DEFAULT_ANTHROPIC_READ_TIMEOUT_S)
+    text_timeout = _env_float("FORAGE_ANTHROPIC_TEXT_TIMEOUT_S", read_timeout)
+    workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID")
+    client = anthropic.Anthropic(
+        default_headers={"anthropic-workspace-id": workspace} if workspace else {},
+        timeout=anthropic.Timeout(connect=30.0, read=read_timeout,
+                                  write=60.0, pool=30.0)
+    )
+    kwargs = anthropic_params(prompt=prompt, model_id=model_id, system=system,
+                              max_tokens=max_tokens, temperature=temperature, cache=cache,
+                              cached_prompt=cached_prompt, tools=tools, thinking=thinking)
 
     def _call() -> tuple[list[str], object]:
         import signal
@@ -504,6 +582,7 @@ def _log_call(work_dir: Path, *, stage: str, prompt: str,
         "cache_write_tokens": response.cache_write_tokens,
         "duration_s": round(response.duration_s, 2),
         "stop_reason": response.stop_reason,
+        "transport": response.transport or "stream",
     }
     with log_path.open("a") as f:
         f.write(json.dumps(entry) + "\n")
