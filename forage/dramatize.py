@@ -19,8 +19,9 @@ from .artifacts import Book
 from .drafter import _extract_chapter_notes
 from .json_parse import parse_llm_json
 from .llm import complete, require_complete_response, resolve_model_for_stage
-from .production_state import atomic_json, atomic_text, book_lock, confined_path, digest, now
+from .production_state import atomic_json, atomic_text, book_lock, confined_path, digest, now, sha256_file
 from .prompts import load_prompt
+from .sound_behavior import DIRECTIONS, behavior
 from .source_fingerprint import source_fingerprint_for_stage
 
 VERSION = 2
@@ -170,9 +171,54 @@ def _anchor(value, beats: dict) -> tuple[int, int]:
     return list(beats).index(value["beat_id"]), offset + (length if value["edge"] == "end" else 0)
 
 
+def _validate_sound_direction(cue: dict) -> None:
+    if "behavior" in cue:
+        value = cue["behavior"]
+        if (not isinstance(value, str) or value not in DIRECTIONS or cue["kind"] == "spot"
+                or (cue["kind"] == "ambience" and value != "environmental")):
+            raise ValueError("invalid sound behavior for cue kind")
+    # Older scripts use only the common mix fields and remain playable.
+    if "environment" in cue:
+        if cue["kind"] != "ambience":
+            raise ValueError("environment requires looping ambience")
+        env = cue["environment"]
+        _fields(env, {"place", "perspective", "duck_db", "establish_seconds"}, set(), "environment")
+        for key in ("place", "perspective"):
+            _text(env[key], key, limit=240)
+        _number(env["duck_db"], "speech ducking", 0, 18)
+        _number(env["establish_seconds"], "establishing time", 0, 4)
+        if env["establish_seconds"] and (cue["start"]["quote"] is not None or cue["start"]["edge"] != "start"):
+            raise ValueError("establish ambience only at a whole beat start")
+    if "performance" in cue:
+        if cue["kind"] == "ambience":
+            raise ValueError("ambience cannot have an event performance")
+        event = cue["performance"]
+        _fields(event, {"role", "emotion", "force", "gesture", "offset_seconds"}, set(), "performance")
+        if event["role"] not in ("incidental", "dramatic", "critical", "punctuation"):
+            raise ValueError("invalid dramatic role")
+        if event["force"] not in ("gentle", "ordinary", "forceful", "violent"):
+            raise ValueError("invalid performance force")
+        for key in ("emotion", "gesture"):
+            _text(event[key], key, limit=240)
+        _number(event["offset_seconds"], "event offset", -2, 2)
+
+
+def sound_prompt(cue: dict) -> str:
+    """Only acoustic decisions enter the asset cache key. Timing and faders never do."""
+    prompt = cue["prompt"]
+    if env := cue.get("environment"):
+        prompt += f" Location: {env['place']}. Listening perspective: {env['perspective']}. Seamless, varied background."
+    elif event := cue.get("performance"):
+        prompt += f" Performance: {event['emotion']}, {event['force']} force. {event['gesture']}"
+    if "behavior" in cue:
+        prompt += " " + DIRECTIONS[cue["behavior"]]
+    return prompt
+
+
 def _validate_scene_cues(scene: dict, ids: set, paragraph_count: int) -> None:
     beats = {b["id"]: b for b in scene["beats"]}
     covered = {n for b in beats.values() for n in b["source_paragraphs"]}
+    impacts = {}
     for field in ("directions", "sound_effects"):
         if not isinstance(scene[field], list):
             raise ValueError(f"{field} must be a list")
@@ -182,7 +228,8 @@ def _validate_scene_cues(scene: dict, ids: set, paragraph_count: int) -> None:
             shared = {"id", "kind", "source_paragraphs", "basis"}
             specific = ({"instruction", "anchor", "duration_seconds"} if field == "directions" else
                         {"prompt", "duration_seconds", "loop", "prompt_influence", "start", "end", "mix"})
-            optional = {"min_playback_seconds"} if field == "sound_effects" else set()
+            optional = ({"min_playback_seconds", "environment", "performance", "recording_sha256", "reaction", "behavior"}
+                        if field == "sound_effects" else {"silence", "offset_seconds"})
             _fields(cue, shared | specific, optional, "scene cue")
             _unique_id(cue["id"], ids, "cue")
             refs = _references(cue["source_paragraphs"], paragraph_count, "cue", consecutive=False)
@@ -195,6 +242,12 @@ def _validate_scene_cues(scene: dict, ids: set, paragraph_count: int) -> None:
                     raise ValueError("invalid direction kind")
                 _text(cue["instruction"], "direction instruction", limit=2000)
                 _anchor(cue["anchor"], beats)
+                if "offset_seconds" in cue:
+                    if cue["kind"] != "pause":
+                        raise ValueError("only a pause can have a splice offset")
+                    _number(cue["offset_seconds"], "pause offset", -1, 1)
+                if "silence" in cue and (cue["kind"] != "pause" or type(cue["silence"]) is not bool):
+                    raise ValueError("silence is a boolean for pause directions")
                 if cue["kind"] == "pause":
                     _number(cue["duration_seconds"], "pause duration", 0.1, 30)
                 elif cue["duration_seconds"] is not None:
@@ -204,7 +257,8 @@ def _validate_scene_cues(scene: dict, ids: set, paragraph_count: int) -> None:
                 if kind not in ("spot", "action", "ambience") or type(cue["loop"]) is not bool:
                     raise ValueError("invalid sound effect kind/loop")
                 _text(cue["prompt"], "sound prompt", limit=4000)
-                _number(cue["duration_seconds"], "sound duration", 0.5, 30)
+                _number(cue["duration_seconds"], "sound duration", 0.5,
+                        60 if kind == "ambience" and "recording_sha256" in cue else 30)
                 _number(cue["prompt_influence"], "prompt influence", 0, 1)
                 start = _anchor(cue["start"], beats)
                 if kind in ("action", "ambience"):
@@ -214,11 +268,35 @@ def _validate_scene_cues(scene: dict, ids: set, paragraph_count: int) -> None:
                         raise ValueError("ambience needs a loop")
                 elif cue["loop"] or cue["end"] is not None:
                     raise ValueError("spot effects must not loop or have an end anchor")
+                _validate_sound_direction(cue)
+                if "recording_sha256" in cue:
+                    key = cue["recording_sha256"]
+                    if not isinstance(key, str) or not re.fullmatch(r"[a-f0-9]{64}", key):
+                        raise ValueError("local recording needs a SHA-256 digest")
+                if "reaction" in cue:
+                    reaction = cue["reaction"]
+                    _fields(reaction, {"after", "delay_seconds"}, set(), "reaction")
+                    _number(reaction["delay_seconds"], "reaction delay", 0.05, 1.5)
+                    parent = reaction["after"]
+                    if (kind != "spot" or not isinstance(parent, str) or parent not in impacts
+                            or cue["start"] != impacts[parent]["start"]):
+                        raise ValueError("reaction needs the same anchor as an earlier spot in this scene")
+                    if ((isinstance(cue["mix"], dict) and cue["mix"].get("offset_seconds"))
+                            or cue.get("performance", {}).get("offset_seconds")):
+                        raise ValueError("use reaction delay instead of a second offset")
+                elif kind == "spot":
+                    impacts[cue["id"]] = cue
                 if "min_playback_seconds" in cue:
                     if kind != "action":
                         raise ValueError("min_playback_seconds is available for action effects")
                     _number(cue["min_playback_seconds"], "preferred playback duration", 0.5, 30)
-                _fields(cue["mix"], {"gain_db", "fade_in_seconds", "fade_out_seconds"}, {"foreground"}, "sound mix")
+                _fields(cue["mix"], {"gain_db", "fade_in_seconds", "fade_out_seconds"}, {"foreground", "offset_seconds", "sync_attack"}, "sound mix")
+                if "offset_seconds" in cue["mix"]:
+                    if kind == "ambience" or "performance" in cue:
+                        raise ValueError("use one event offset only")
+                    _number(cue["mix"]["offset_seconds"], "mix offset", -2, 2)
+                if "sync_attack" in cue["mix"] and (kind != "spot" or type(cue["mix"]["sync_attack"]) is not bool):
+                    raise ValueError("sync_attack is a boolean for discrete spots")
                 if "foreground" in cue["mix"] and (kind == "ambience" or type(cue["mix"]["foreground"]) is not bool):
                     raise ValueError("foreground is a boolean available for spot and action effects")
                 _number(cue["mix"]["gain_db"], "gain", -60, 0)
@@ -232,7 +310,9 @@ def _validate_scene_cues(scene: dict, ids: set, paragraph_count: int) -> None:
 
 def _validate_beat(beat: dict, speakers: dict, ids: set) -> None:
     _fields(beat, {"id", "speaker", "text", "delivery", "source_paragraphs",
-                   "attribution", "attribution_note"}, set(), "beat")
+                   "attribution", "attribution_note"}, {"dialogue_take"}, "beat")
+    if "dialogue_take" in beat and (type(beat["dialogue_take"]) is not int or beat["dialogue_take"] < 1):
+        raise ValueError("dialogue_take needs a positive take number")
     _unique_id(beat["id"], ids, "beat")
     if not isinstance(beat["speaker"], str) or beat["speaker"] not in speakers:
         raise ValueError("beat references an undeclared speaker")
@@ -466,8 +546,37 @@ def _sound_level_scenes(script: dict) -> tuple[list[dict], list[dict]]:
     return scenes, fixed
 
 
+def _preview_feedback(book: Book, chapter_id: str, artifact: dict) -> list[dict]:
+    """Only use measurements from a matching local render, never an earlier cast or script."""
+    root = "radio_play/audio"
+    report = confined_path(book.work_dir, f"{root}/previews/{chapter_id}.json")
+    audio = confined_path(book.work_dir, f"{root}/previews/{chapter_id}.mp3")
+    manifest = confined_path(book.work_dir, f"{root}/chapters/{chapter_id}.json")
+    if not all(p.is_file() for p in (report, audio, manifest)):
+        raise ValueError("run radio-play-mix --preview before using --from-preview")
+    timeline = json.loads(report.read_text(encoding="utf-8"))
+    if (timeline.get("script_sha256") != digest(artifact)
+            or timeline.get("manifest_sha256") != sha256_file(manifest)
+            or timeline.get("audio_sha256") != sha256_file(audio)):
+        raise ValueError("stale preview: render the current chapter with radio-play-mix --preview")
+    result = []
+    for scene in timeline["scenes"]:
+        cues = []
+        for item in scene["effects"]:
+            measurements = item.get("audibility", item.get("environment", {}))
+            timing = {k: item[k] for k in ("start_seconds", "end_seconds", "anchor_speaker",
+                      "onset_relative_to_anchor_seconds", "trimmed_lead_seconds",
+                      "sync_reason", "sync_shift_seconds", "reaction", "temporal") if k in item}
+            cues.append({"cue_id": item["cue_id"], **timing, **{k: measurements[k] for k in (
+                "issues", "active_seconds", "above_target_seconds", "clearance_db", "gain_added_db",
+                "median_db_relative_to_speech", "median_db_below_speech", "loop_cycles", "onset_seconds")
+                if k in measurements}})
+        result.append({"scene_id": scene["scene_id"], "cues": cues, "speech_competition": scene["speech_competition"]})
+    return result
+
+
 def _sound_request(chapter: DramaticSource, script: dict, timing: dict, action_targets: dict[str, float], *,
-                   levels_only=False, model=None, max_tokens=None) -> tuple[dict, str]:
+                   levels_only=False, layer="all", feedback=None, model=None, max_tokens=None) -> tuple[dict, str]:
     prompt = load_prompt("dramatize_sound")
     sound_rules = load_prompt("dramatize_sound_cues").render(levels_only=levels_only)
     stage = f"dramatize_sound:{chapter.chapter_id}"
@@ -483,13 +592,16 @@ def _sound_request(chapter: DramaticSource, script: dict, timing: dict, action_t
     payload = {"chapter_id": chapter.chapter_id, "chapter_title": chapter.title,
                "paragraphs": [{"number": n, "text": p} for n, p in enumerate(chapter.paragraphs, 1)
                               if not action_targets or n in paragraphs]}
+    if feedback is not None:
+        payload["mix_review"] = [s for s in feedback if s["scene_id"] in scene_ids]
     if levels_only:
         payload["scenes"], fixed_scenes = _sound_level_scenes(script)
     else:
+        payload["layer"] = layer
         payload["action_targets"] = action_targets
         payload["recorded_dialogue"] = [scene for scene in timing["recorded_dialogue"] if scene["scene_id"] in scene_ids]
         payload["scenes"] = [{**scene, "beats": [
-            {key: beat[key] for key in ("id", "speaker", "text", "source_paragraphs")} for beat in scene["beats"]
+            {key: beat[key] for key in ("id", "speaker", "text", "delivery", "source_paragraphs")} for beat in scene["beats"]
         ]} for scene in scenes]
         fixed_scenes = [{k: v for k, v in scene.items() if k != "sound_effects"} for scene in payload["scenes"]]
     call = {"model": selected_model, "max_tokens": tokens, "system": prompt.system,
@@ -505,7 +617,7 @@ def _sound_request(chapter: DramaticSource, script: dict, timing: dict, action_t
             for check in timing["action_timing"] if check["scene_id"] in scene_ids and check["status"] != "pending"
         ]
     text = prompt.render(chapter_id=chapter.chapter_id, sound_cue_instructions=sound_rules,
-                         chapter_payload=json.dumps(payload, ensure_ascii=False), levels_only=levels_only)
+                         chapter_payload=json.dumps(payload, ensure_ascii=False), levels_only=levels_only, layer=layer)
     return {**call, "prompt": text}, inputs_sha
 
 
@@ -525,7 +637,7 @@ def _apply_effect_levels(cue: dict, levels: dict) -> dict:
 
 
 def _merge_sound_effects(chapter: DramaticSource, script: dict, response: dict,
-                         action_targets: dict[str, float], *, levels_only=False) -> dict:
+                         action_targets: dict[str, float], *, levels_only=False, layer="all") -> dict:
     _fields(response, {"chapter_id", "scenes"}, set(), "sound design response")
     scenes = _sound_revision_scenes(script, action_targets)
     if (response["chapter_id"] != chapter.chapter_id or not isinstance(response["scenes"], list)
@@ -537,6 +649,12 @@ def _merge_sound_effects(chapter: DramaticSource, script: dict, response: dict,
         if proposed["id"] != scene["id"]:
             raise ValueError("sound design response must preserve scene order and IDs")
         effects = proposed["sound_effects"]
+        if layer != "all":
+            kinds = ("ambience",) if layer == "environment" else ("spot", "action")
+            if not isinstance(effects, list) or any(not isinstance(c, dict) or c.get("kind") not in kinds for c in effects):
+                raise ValueError(f"expected only {layer} cues")
+            retained = [c for c in scene["sound_effects"] if c["kind"] not in kinds]
+            effects = retained + effects
         if action_targets or levels_only:
             existing = scene["sound_effects"]
             expected = [cue["id"] for cue in existing if levels_only or cue["id"] in action_targets]
@@ -554,8 +672,13 @@ def _merge_sound_effects(chapter: DramaticSource, script: dict, response: dict,
     validate_script(merged, chapter.chapter_id, len(chapter.paragraphs), chapter.known_cast)
     if levels_only:
         return merged
-    for scene in revised:
+    for original, scene in zip(script["scenes"], revised, strict=True):
+        recordings = {c["id"]: c.get("recording_sha256") for c in original["sound_effects"]}
         for cue in scene["sound_effects"]:
+            if "recording_sha256" in cue and recordings.get(cue["id"]) != cue["recording_sha256"]:
+                raise ValueError("sound revision cannot assign a local recording")
+            if layer == "environment" and cue["kind"] != "ambience":
+                continue
             if cue["id"] in action_targets:
                 required = action_targets[cue["id"]]
                 if cue["kind"] != "action" or cue.get("min_playback_seconds", 0) < required:
@@ -570,11 +693,15 @@ def _merge_sound_effects(chapter: DramaticSource, script: dict, response: dict,
 def refresh_sound_effects(book: Book, chapter_id: str, *, execute=False, model=None,
                           max_tokens=None, casting: Path | None = None, max_chars=None,
                           force=False, action_targets: dict[str, float] | None = None, levels_only=False,
-                          generate=None) -> dict:
+                          layer="all", from_preview=False, generate=None) -> dict:
     """Refresh a chapter's sound cues with the model while preserving every spoken beat."""
     from .radio_play_audio import MAX_CHARS, prepare_radio_play
 
     action_targets = dict(action_targets or {})
+    if layer not in ("all", "environment", "events"):
+        raise ValueError("layer must be all, environment or events")
+    if layer != "all" and (levels_only or action_targets):
+        raise ValueError("choose a layer separately from --levels-only or --action-target")
     if levels_only and action_targets:
         raise ValueError("use either --levels-only or --action-target")
     audio_options = {"casting": casting, "max_chars": MAX_CHARS if max_chars is None else max_chars,
@@ -598,7 +725,9 @@ def refresh_sound_effects(book: Book, chapter_id: str, *, execute=False, model=N
             measured = {scene["scene_id"] for scene in timing["recorded_dialogue"]}
             if any(scene["id"] not in measured for scene in _sound_revision_scenes(script, action_targets)):
                 raise ValueError("recorded dialogue and FFmpeg are required to verify requested action playback")
-        request_options = {"levels_only": levels_only, "model": model, "max_tokens": max_tokens}
+        feedback = _preview_feedback(book, chapter_id, artifact) if from_preview else None
+        request_options = {"layer": layer, "levels_only": levels_only, "model": model,
+                           "max_tokens": max_tokens, "feedback": feedback}
         call, inputs_sha = _sound_request(chapter, script, timing, action_targets, **request_options)
         existing = [scene["sound_effects"] for scene in script["scenes"]]
         previous = (artifact.get("revision") or {}).get("sound_generation", {})
@@ -620,9 +749,12 @@ def refresh_sound_effects(book: Book, chapter_id: str, *, execute=False, model=N
             return result
         response = (generate or complete)(**call, work_dir=book.work_dir)
         require_complete_response(response, "sound design")
-        revised = _merge_sound_effects(chapter, script, parse_llm_json(response.text), action_targets, levels_only=levels_only)
+        revised = _merge_sound_effects(chapter, script, parse_llm_json(response.text), action_targets,
+                                       levels_only=levels_only, layer=layer)
         latest = build_dramatic_request(book, chapter_id)
         latest_timing = timing if levels_only else prepare_radio_play(book, chapter_id, **audio_options)
+        if from_preview:
+            request_options["feedback"] = _preview_feedback(book, chapter_id, artifact)
         _, latest_inputs = _sound_request(latest, script, latest_timing, action_targets, **request_options)
         if latest_inputs != inputs_sha or path.read_bytes() != raw or latest.known_cast != chapter.known_cast:
             raise ValueError("chapter, prompt, or script changed during sound generation")
@@ -635,6 +767,7 @@ def refresh_sound_effects(book: Book, chapter_id: str, *, execute=False, model=N
                     raise ValueError(f"{cue_id} cannot meet the requested playback: {check['reason']}")
         effects = [scene["sound_effects"] for scene in revised["scenes"]]
         reason = ("Revise only sound-effect levels." if levels_only
+                  else f"Revise only the {layer} layer." if layer != "all"
                   else "Regenerate sound effects through the sound-design stage.")
         updated = {**artifact, "script": revised, "revision": {
             "kind": "editorial", "revised_at": now(), "reason": reason,
@@ -701,6 +834,8 @@ def render_script(artifact: dict) -> str:
             lines.append(f"[Setting: {scene['setting']}]")
         for cue in scene["directions"]:
             duration = f"; {cue['duration_seconds']}s" if cue["duration_seconds"] is not None else ""
+            if cue.get("silence"):
+                duration += "; silence ambience"
             lines.append(f"[Direction {cue['id']} ({cue['kind']}; {_render_anchor(cue['anchor'])}{duration}; "
                          f"{cue['basis']}; source {cue['source_paragraphs']}): {cue['instruction']}]")
         for cue in scene["sound_effects"]:
@@ -712,7 +847,17 @@ def render_script(artifact: dict) -> str:
                          f"{cue['duration_seconds']}s asset{minimum}; loop={cue['loop']}; gain={mix['gain_db']}dB; "
                          f"fades={mix['fade_in_seconds']}/{mix['fade_out_seconds']}s; "
                          f"prompt influence={cue['prompt_influence']}; {cue['basis']}; "
-                         f"source {cue['source_paragraphs']}): {cue['prompt']}]")
+                         f"source {cue['source_paragraphs']}): {sound_prompt(cue)}]")
+            if cue["kind"] != "spot":
+                lines.append(f"[Behavior: {behavior(cue)}]")
+            if reaction := cue.get("reaction"):
+                lines.append(f"[React {reaction['delay_seconds']}s after {reaction['after']}]")
+            if "offset_seconds" in mix:
+                lines.append(f"[Mix offset {mix['offset_seconds']:+g}s]")
+            if env := cue.get("environment"):
+                lines.append(f"[Establish {env['establish_seconds']}s; duck {env['duck_db']}dB under speech]")
+            if event := cue.get("performance"):
+                lines.append(f"[{event['role']}; offset {event['offset_seconds']:+g}s]")
         for beat in scene["beats"]:
             refs = ", ".join(map(str, beat["source_paragraphs"]))
             lines += ["", f"{names[beat['speaker']]} — {beat['id']} [source paragraphs {refs}]"]

@@ -18,6 +18,7 @@ from .artifacts import Book
 from .dramatize import _read_dramatic_source, load_current_script
 from .production_state import atomic_json, book_lock, confined_path, digest, sha256_file
 from .radio_play_audio import MANIFEST_VERSION, radio_play_opening
+from .sound_behavior import evaluate
 from .text_structure import paragraph_styles
 
 _RATE = 44100
@@ -50,7 +51,7 @@ _MAX_ACTION_HOLD_SECONDS = 2.0
 _ANALYSIS_FRAMES = _RATE // 20
 _TRANSIENT_RANGE_DB = 22.0
 _TRANSIENT_CREST_DB = 8.0
-_VERSION = 8
+_VERSION = 11
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,8 @@ class EffectTrack:
         if action_holds:
             # A hold completes the earlier action before the next beat's cues.
             start += action_holds.get(self.start, 0)
+        offset = _offset(self.cue)
+        start = max(0, start + round(offset * _RATE))
         if self.end is None:
             return start, start + self.source.frames
         end = _after_pauses(self.end, pauses) + self.end_delay + hold
@@ -115,6 +118,8 @@ class CueWindow:
     peak: float
     required: float
     room_required: float
+    speech_db: float
+    frames: int
 
 
 def _run(ffmpeg: str, *args: str | Path) -> None:
@@ -126,6 +131,10 @@ def _run(ffmpeg: str, *args: str | Path) -> None:
 
 def _asset(book: Book, item: dict) -> tuple[Path, dict]:
     audio = confined_path(book.work_dir, item["audio_path"])
+    if item.get("request", {}).get("url") == "local:foley":
+        if sha256_file(audio) != item["request"]["body"]["sha256"]:
+            raise ValueError("a local recording changed; prepare the chapter audio again")
+        return audio, {}
     metadata = confined_path(book.work_dir, item["metadata_path"])
     if sha256_file(audio) != item["audio_sha256"] or sha256_file(metadata) != item["metadata_sha256"]:
         raise ValueError("a prepared clip changed; prepare the chapter audio again")
@@ -317,6 +326,129 @@ def _room_spans(tracks: list[EffectTrack], pauses: dict[int, int],
             for track in tracks if track.cue["kind"] == "ambience"]
 
 
+def _quiet_spans(scene: dict, beats: dict, turns: dict, pauses: dict[int, int]) -> list[tuple[int, int]]:
+    spans = []
+    for direction in scene["directions"]:
+        if direction.get("silence"):
+            frame = _pause_frame(direction, beats, turns)
+            start = _after_pauses(frame, pauses)
+            spans.append((start, start + round(direction["duration_seconds"] * _RATE)))
+    return spans
+
+
+def _loop_accents(source: PCM) -> list[float]:
+    """Identify isolated bright attacks that would repeat on every loop."""
+    energies = []
+    with wave.open(str(source.path)) as audio:
+        while block := audio.readframes(_ANALYSIS_FRAMES):
+            # Stereo first differences emphasize crockery, clicks and other
+            # short foreground events even when low room rumble is strong.
+            samples = array("h", block)
+            power = sum((x - y) ** 2 for x, y in zip(samples, samples[2:])) / len(samples)
+            energies.append(10 * math.log10(max(1, power)))
+    baseline = median(energies)
+    return [min(12.0, max(0.0, level - baseline - 7)) for level in energies]
+
+
+def _render_environment(track: EffectTrack, start: int, end: int, speech: Path, output: Path,
+                        layers: list[tuple[int, int]], quiet: list[tuple[int, int]],
+                        room: dict[int, float]) -> dict:
+    """Print the bed independently so event checks hear the actual ducked, layered background."""
+    length = end - start
+    if length <= 0:
+        raise ValueError(f"empty environment span for {track.cue['id']}")
+    env = track.cue.get("environment", {})
+    duck = env.get("duck_db", 4)
+    fade_in, fade_out = _fade_lengths(track.cue, length)
+    base = 10 ** (track.levels["applied_gain_db"] / 20)
+    reduction = 0.0
+    previous = None
+    margins, levels = [], []
+    voiced = muted = 0
+    eligible = present = 0
+    accents = _loop_accents(track.source) if length > track.source.frames else []
+    attenuated = 0
+    ramp = round(0.05 * _RATE)
+    with wave.open(str(speech)) as voice, wave.open(str(track.source.path)) as source, _wave_writer(output) as bed:
+        voice.setpos(min(start, voice.getnframes()))
+        pos = start
+        while pos < end:
+            # Align all layers to a common clock. Split at hush and fade boundaries.
+            stop = min(end, (pos // _ANALYSIS_FRAMES + 1) * _ANALYSIS_FRAMES)
+            for boundary in (start + fade_in, end - fade_out):
+                if pos < boundary < stop:
+                    stop = boundary
+            for left, right in quiet:
+                for boundary in (left - ramp, left, right, right + ramp):
+                    if pos < boundary < stop:
+                        stop = boundary
+            size = stop - pos
+            speech_power = _frame_power(array("h", voice.readframes(size)), size)
+            # Ease down over roughly 150 ms and recover slowly across conversational gaps.
+            speaking = speech_power > 10 ** (-42 / 10)
+            target = duck if speaking else 0
+            tau = 0.06 if speaking else 0.55
+            reduction += (target - reduction) * (1 - math.exp(-size / (_RATE * tau)))
+            count = sum(a <= pos < b for a, b in layers)
+            cut = 0.0
+            if accents:
+                center = ((pos - start) % track.source.frames) // _ANALYSIS_FRAMES
+                # Look ahead one block so the gain has settled before contact.
+                cut = max(accents[(center + i) % len(accents)] for i in (-1, 0, 1, 2))
+                if cut:
+                    attenuated += size
+            scale = base * 10 ** (-(reduction + cut) / 20) / math.sqrt(count)
+
+            def envelope(frame):
+                factor = min(1, (frame - start) / fade_in if fade_in else 1,
+                             (end - frame) / fade_out if fade_out else 1)
+                for left, right in quiet:
+                    factor = min(factor, max(0, left - frame, frame - right) / ramp)
+                return factor
+
+            first = previous if previous is not None else scale * envelope(pos)
+            last = scale * envelope(stop)
+            step = (last - first) / size
+            samples = _effect_samples(source, size, True)
+            data = array("h", (round(sample * (first + step * (i // _CHANNELS)))
+                               for i, sample in enumerate(samples)))
+            bed.writeframesraw(data.tobytes())
+            power = _frame_power(data, size)
+            index = pos // _ANALYSIS_FRAMES
+            room[index] = room.get(index, 0.0) + power * size / _ANALYSIS_FRAMES
+            if power:
+                levels.append(10 * math.log10(power))
+                if speaking:
+                    margins.append(10 * math.log10(speech_power / power))
+            if speaking:
+                voiced += size
+            if any(a <= pos < b for a, b in quiet):
+                muted += size
+            elif fade_in <= pos - start and pos + size <= end - fade_out:
+                eligible += size
+                if power >= 1e-6:
+                    present += size
+            previous = last
+            pos = stop
+    issues = []
+    if eligible and present < eligible * 0.8:
+        issues.append("check background continuity")
+    if not levels or max(levels) < -60:
+        issues.append("bed may be inaudible")
+    if margins and median(margins) < 8:
+        issues.append("bed competes with speech")
+    if length > 3 * track.source.frames and track.source.frames < 5 * _RATE:
+        issues.append("short loop may repeat noticeably")
+    if accents and max(accents) >= 8:
+        issues.append("prominent repeating attack attenuated; check loop")
+    return {**env, "coverage": round(present / eligible, 3) if eligible else None,
+            "accent_reduction_seconds": round(attenuated / _RATE, 3),
+            "max_accent_cut_db": round(max(accents, default=0), 2), "duck_db": duck, "speech_seconds": round(voiced / _RATE, 3),
+            "silence_seconds": round(muted / _RATE, 3), "loop_cycles": round(length / track.source.frames, 2),
+            "median_db_below_speech": round(median(margins), 2) if margins else None,
+            "status": "review" if issues else "ok", "issues": issues}
+
+
 def _required_level(background_power: float, margin: float) -> float:
     background_db = 10 * math.log10(max(background_power, 1e-12))
     return max(_FOREGROUND_FLOOR_DBFS, background_db - margin)
@@ -347,17 +479,21 @@ def _window_signal(samples: Sequence[float], frames: int, offset: int, length: i
 
 
 def _effect_audibility(track: EffectTrack, speech: Path, start: int, stop: int,
-                       beds: list[tuple[int, int, float]]) -> dict:
+                       beds: list[tuple[int, int, float]] | dict[int, float]) -> dict:
     """Estimate masking from the signal windows that carry the audible event."""
     length = stop - start
     fade_in, fade_out = _fade_lengths(track.cue, length)
     base_gain = track.levels["applied_gain_db"]
     mix = track.cue["mix"]
-    foreground = mix.get("foreground")
+    performance = track.cue.get("performance", {})
+    role = performance.get("role")
+    foreground = mix.get("foreground", role in ("dramatic", "critical", "punctuation"))
     margin = _FOREGROUND_MARGIN_DB
     if foreground:
         # Let a quiet event register while giving stronger events a higher target.
         margin -= max(0.0, mix["gain_db"] - _GENTLE_EFFECT_GAIN_DB) / 2
+    if role:
+        margin = {"incidental": 16, "dramatic": 8, "critical": 5, "punctuation": 3}[role]
     windows = []
     with wave.open(str(track.source.path)) as fx, wave.open(str(speech)) as dialogue:
         dialogue.setpos(min(start, dialogue.getnframes()))
@@ -368,10 +504,13 @@ def _effect_audibility(track: EffectTrack, speech: Path, start: int, stop: int,
             power, amplitude = _window_signal(samples, frames, offset, length, fade_in, fade_out)
             level = 10 * math.log10(max(power, 1e-12)) + base_gain
             peak = 20 * math.log10(max(amplitude / 32768, 1e-6)) + base_gain
-            room = sum(power for left, right, power in beds if left <= start + middle < right)
-            background = room + _frame_power(array("h", dialogue.readframes(frames)), frames)
+            room = (beds.get((start + middle) // _ANALYSIS_FRAMES, 0.0) if isinstance(beds, dict)
+                    else sum(power for left, right, power in beds if left <= start + middle < right))
+            voice = _frame_power(array("h", dialogue.readframes(frames)), frames)
+            background = room + voice
             windows.append(CueWindow(offset + frames, level, peak,
-                                     _required_level(background, margin), _required_level(room, margin)))
+                                     _required_level(background, margin), _required_level(room, margin),
+                                     10 * math.log10(max(voice, 1e-12)), frames))
     strongest = max(window.level for window in windows)
     active = [window for window in windows if window.level >= strongest - 15]
     clearance = median(window.level - window.required for window in active)
@@ -394,9 +533,138 @@ def _effect_audibility(track: EffectTrack, speech: Path, start: int, stop: int,
             if early:
                 end = max(early, key=lambda window: window.level).end
                 lead = max(round(0.35 * _RATE), end + round(0.1 * _RATE))
-    return {"status": "clear" if clearance + lift >= -0.001 else "review",
+    # Check the resulting fader against the actual speech, independent of the
+    # bed. Preserve brief impacts. Pull back sustained competition with speech.
+    overlap = [w.level - w.speech_db for w in active if w.speech_db > -42]
+    if role and len(overlap) >= 6:
+        ceiling = {"incidental": -10, "dramatic": -4, "critical": -2, "punctuation": 0}[role]
+        lift = min(lift, max(-6, ceiling - median(overlap)))
+    audible = [w for w in active if w.level + lift >= w.required - 0.001]
+    issues = []
+    onset = (active[0].end - active[0].frames) / _RATE
+    if role == "punctuation":
+        if onset > 0.1:
+            issues.append("late attack")
+        if performance["force"] in ("forceful", "violent") and highest_peak - strongest < 6:
+            issues.append("weak impact contrast")
+    if len(overlap) >= 6 and median(overlap) + lift > 0:
+        issues.append("sustained effect louder than speech")
+    if not audible:
+        issues.append("no active window reaches target")
+    temporal = {}
+    if track.cue["kind"] == "action":
+        target = track.cue.get("min_playback_seconds", _DEFAULT_ACTION_MIN_SECONDS)
+        temporal, warnings = evaluate(track.cue, windows, lift, _RATE, target)
+        issues.extend(warnings)
+    return {**({"temporal": temporal} if temporal else {}),
+            "status": "clear" if clearance + lift >= -0.001 and not issues else "review",
+            "issues": issues, "onset_seconds": round(onset, 3),
+            "active_seconds": round(sum(w.frames for w in active) / _RATE, 3),
+            "above_target_seconds": round(sum(w.frames for w in audible) / _RATE, 3),
+            "median_db_relative_to_speech": round(median(overlap) + lift, 2) if overlap else None,
             "clearance_db": round(clearance + lift, 2), "gain_added_db": round(lift, 3),
             "background_margin_db": margin, "lead_in_frames": lead}
+
+
+def _offset(cue: dict) -> float:
+    return cue.get("performance", {}).get("offset_seconds", cue["mix"].get("offset_seconds", 0))
+
+
+@dataclass(frozen=True)
+class Contact:
+    frame: int
+    gap_end: int
+    reason: str
+
+
+def _speech_gaps(clip: PCM, center: int) -> list[tuple[int, int]]:
+    """Search only the immediate neighborhood of a provider timestamp."""
+    step = _RATE // 100
+    left, right = max(0, center - 70 * step), min(clip.frames, center + 90 * step)
+    gaps = []
+    begin = None
+    with wave.open(str(clip.path)) as audio:
+        audio.setpos(left)
+        for frame in range(left, right - step + 1, step):
+            samples = array("h", audio.readframes(step))
+            if _frame_power(samples, step) < 10 ** (-46 / 10):
+                if begin is None:
+                    begin = frame
+            elif begin is not None:
+                gaps.append((begin, frame))
+                begin = None
+        if begin is not None:
+            gaps.append((begin, right))
+    return [(a, b) for a, b in gaps if b - a >= 6 * step]
+
+
+def _contact_point(frame: int, gaps: list[tuple[int, int]], edge: str, *,
+                   interrupted: bool, linked: bool) -> Contact | None:
+    """Keep the instant near its text anchor, never jump across a full line."""
+    ms = _RATE / 1000
+    if frame == 0:
+        return None
+    if edge == "start":
+        # Let the contact precede the word that names it.
+        options = [(a, b) for a, b in gaps if a + 40 * ms <= frame <= b + 80 * ms and b - a >= 120 * ms]
+        if options:
+            a, b = options[-1]
+            return Contact(max(a + round(20 * ms), frame - round(320 * ms)), b, "before speech")
+        return None
+
+    if interrupted and linked:
+        # A cut-off final syllable may survive beyond the reported turn end.
+        # Require a short isolated burst bounded on both sides by quiet.
+        for (left, onset), (stop, right) in zip(gaps, gaps[1:]):
+            if (frame <= left <= frame + 180 * ms and onset <= frame + 370 * ms
+                    and 90 * ms <= stop - onset <= 330 * ms and right - stop >= 140 * ms):
+                return Contact(stop + round(10 * ms), right, "cut-off syllable")
+
+    near = [(a, b) for a, b in gaps if a <= frame + 50 * ms and b >= frame - 120 * ms]
+    if near:
+        a, b = min(near, key=lambda span: max(0, span[0] - frame, frame - span[1]))
+        # Leave room for the consonant that follows. Keep long gaps intact.
+        point = max(a + round(20 * ms), frame - round((520 if interrupted else 200) * ms))
+        return Contact(min(point, b - round(20 * ms)), b, "speech gap")
+    return None
+
+
+def _contacts(scene: dict, beats: dict, turns: dict) -> dict[str, Contact]:
+    cues = scene["sound_effects"]
+    parents = {c["reaction"]["after"] for c in cues if "reaction" in c}
+    points = {}
+    for cue in cues:
+        if (cue["kind"] != "spot" or cue.get("reaction") or _offset(cue)
+                or not (cue["mix"].get("sync_attack") or cue["id"] in parents
+                        or cue.get("performance", {}).get("role") == "punctuation")):
+            continue
+        anchor = cue["start"]
+        frame = _anchor_frame(anchor, beats, turns)
+        candidates = turns[anchor["beat_id"]]
+        turn = next(t for t in candidates if t.scene_offset <= frame <= t.scene_offset + t.clip.frames)
+        gaps = [(a + turn.scene_offset, b + turn.scene_offset)
+                for a, b in _speech_gaps(turn.clip, frame - turn.scene_offset)]
+        text = anchor["quote"] or beats[anchor["beat_id"]]
+        point = _contact_point(frame, gaps, anchor["edge"],
+                               interrupted=bool(_CUT_OFF_END.search(text.rstrip())),
+                               linked=cue["id"] in parents and anchor["quote"] is None)
+        if point:
+            points[cue["id"]] = point
+    return points
+
+
+def _trim_attack(source: PCM, output: Path) -> tuple[PCM, float]:
+    """Align the first substantial contact, leaving 10 ms of natural attack."""
+    with wave.open(str(source.path)) as audio:
+        samples = array("h", audio.readframes(source.frames))
+    peak = max(map(abs, samples), default=0)
+    onset = next((i // _CHANNELS for i, value in enumerate(samples) if abs(value) >= peak * 0.08), 0)
+    skip = max(0, onset - _RATE // 100)
+    if not skip:
+        return source, 0.0
+    with _wave_writer(output) as target:
+        target.writeframes(samples[skip * _CHANNELS:].tobytes())
+    return PCM(output, source.frames - skip), skip / _RATE
 
 
 def _effect_track(cue: dict, source: PCM, beats: dict, turns: dict, pacing: dict[str, SpeechPause],
@@ -412,13 +680,27 @@ def _effect_track(cue: dict, source: PCM, beats: dict, turns: dict, pacing: dict
 
 
 def _load_effects(book: Book, ffmpeg: str, cues: list[dict], prepared: dict, scratch: Path,
-                  beats: dict, turns: dict, pacing: dict[str, SpeechPause]) -> list[EffectTrack]:
+                  beats: dict, turns: dict, pacing: dict[str, SpeechPause], contacts: dict[str, Contact]) -> list[EffectTrack]:
     tracks = []
     prepared_effects = {item["cue_id"]: item for item in prepared["effects"]}
     for idx, cue in enumerate(cues, 1):
         audio, _ = _asset(book, prepared_effects[cue["id"]])
         source = _decode(ffmpeg, audio, scratch / f"effect-{idx}.wav")
-        tracks.append(_effect_track(cue, source, beats, turns, pacing, _effect_levels(source, cue)))
+        sync = (cue["mix"].get("sync_attack") or cue.get("reaction") or
+                cue.get("performance", {}).get("role") == "punctuation" or
+                any(c.get("reaction", {}).get("after") == cue["id"] for c in cues))
+        trimmed = 0.0
+        if cue["kind"] == "spot" and sync:
+            source, trimmed = _trim_attack(source, scratch / f"attack-{idx}.wav")
+        levels = _effect_levels(source, cue)
+        if sync:
+            levels["trimmed_lead_seconds"] = round(trimmed, 4)
+        track = _effect_track(cue, source, beats, turns, pacing, levels)
+        if point := contacts.get(cue["id"]):
+            levels["sync_reason"] = point.reason
+            levels["sync_shift_seconds"] = round((point.frame - track.start) / _RATE, 4)
+            track = EffectTrack(cue, source, point.frame, None, levels)
+        tracks.append(track)
     return tracks
 
 
@@ -432,7 +714,13 @@ def _lead_ins(tracks: list[EffectTrack], speech: Path, pauses: dict[int, int], s
     beds = _room_spans(tracks, pauses)
     for track in tracks:
         cue, anchor = track.cue, track.cue["start"]
-        if not cue["mix"].get("foreground") or anchor["quote"] is not None or track.start in pauses:
+        performance = cue.get("performance", {})
+        foreground = cue["mix"].get("foreground", performance.get("role") in ("dramatic", "critical", "punctuation"))
+        if (not foreground or anchor["quote"] is not None or track.start in pauses or _offset(cue)
+                or cue.get("reaction") or cue["mix"].get("sync_attack")
+                or any(t.cue.get("reaction", {}).get("after") == cue["id"] for t in tracks)):
+            continue
+        if performance.get("role") == "punctuation":  # Keep an impact locked to the scripted instant.
             continue
         beat_id = anchor["beat_id"]
         if anchor["edge"] == "end":
@@ -447,6 +735,8 @@ def _lead_ins(tracks: list[EffectTrack], speech: Path, pauses: dict[int, int], s
             continue
         preceding = previous.get(beat_id)
         if preceding:
+            if _CUT_OFF_END.search(preceding["text"].rstrip()):
+                continue  # A provider boundary can precede the last audible phoneme.
             end = _anchor_frame({"beat_id": preceding["id"], "edge": "end", "quote": None}, beats, turns)
             if end > track.start:
                 continue
@@ -505,12 +795,40 @@ def _section_break_beats(script: dict, paragraphs: list[str]) -> set[str]:
     return following
 
 
-def _scripted_pauses(scene: dict, beats: dict, turns: dict, section_breaks: set[str]) -> dict[int, int]:
+def _pause_frame(direction: dict, beats: dict, turns: dict) -> int:
+    frame = _anchor_frame(direction["anchor"], beats, turns)
+    frame += round(direction.get("offset_seconds", 0) * _RATE)
+    if frame < 0:
+        raise ValueError("pause precedes the scene")
+    return frame
+
+
+def _scripted_pauses(scene: dict, beats: dict, turns: dict, section_breaks: set[str],
+                     contacts: dict[str, Contact]) -> dict[int, int]:
     pauses = {}
     for direction in scene["directions"]:
         if direction["kind"] == "pause":
-            frame = _anchor_frame(direction["anchor"], beats, turns)
+            frame = _pause_frame(direction, beats, turns)
+            if not direction.get("offset_seconds") and not direction.get("silence"):
+                for cue in scene["sound_effects"]:
+                    if cue["start"] == direction["anchor"] and cue["id"] in contacts:
+                        frame = contacts[cue["id"]].frame
+                        break
             pauses[frame] = pauses.get(frame, 0) + round(direction["duration_seconds"] * _RATE)
+    # Several layers can establish the same place. Reserve one shared gap,
+    # never splicing into a preceding voice or stacking pauses.
+    previous = {b["id"]: a["id"] for a, b in zip(scene["beats"], scene["beats"][1:])}
+    for cue in scene["sound_effects"]:
+        seconds = cue.get("environment", {}).get("establish_seconds", 0)
+        if not seconds:
+            continue
+        frame = _anchor_frame(cue["start"], beats, turns)
+        prior = previous.get(cue["start"]["beat_id"])
+        if prior:
+            boundary = {"beat_id": prior, "edge": "end", "quote": None}
+            if _anchor_frame(boundary, beats, turns) > frame:
+                raise ValueError(f"cannot establish {cue['id']} during overlapping speech")
+        pauses[frame] = max(pauses.get(frame, 0), round(seconds * _RATE))
     # Leading section breaks are inserted between scenes by the chapter mixer.
     for beat in scene["beats"][1:]:
         if beat["id"] in section_breaks:
@@ -540,15 +858,32 @@ def _speech_pacing(previous: dict, following: dict, delivery: str) -> tuple[str,
     return None
 
 
-def _dialogue_pauses(scene: dict, beats: dict, turns: dict, section_breaks: set[str]
+def _dialogue_pauses(scene: dict, beats: dict, turns: dict, section_breaks: set[str],
+                     contacts: dict[str, Contact] | None = None
                     ) -> tuple[dict[int, int], dict[str, SpeechPause]]:
-    pauses = _scripted_pauses(scene, beats, turns, section_breaks)
+    contacts = _contacts(scene, beats, turns) if contacts is None else contacts
+    pauses = _scripted_pauses(scene, beats, turns, section_breaks, contacts)
+    # Pause IDs and beat IDs are unique within the script. Only pauses keyed
+    # by a beat can delay that beat's effects.
+    pacing = {}
+    # Reserve a bounded response before speech resumes at an interruption.
+    responses = [c for c in scene["sound_effects"] if "reaction" in c]
+    for cue in sorted(responses, key=lambda c: c["duration_seconds"] + c["reaction"]["delay_seconds"], reverse=True):
+        reaction = cue["reaction"]
+        if not (point := contacts.get(reaction["after"])):
+            continue
+        if point.reason != "cut-off syllable" or point.frame in pauses:
+            continue
+        needed = round((reaction["delay_seconds"] + cue["duration_seconds"]) * _RATE)
+        extra = min(2 * _RATE, needed - (point.gap_end - point.frame))
+        if extra > 0:
+            pauses[point.frame] = extra
+            pacing[cue["id"]] = SpeechPause(point.frame, extra, "linked_reaction")
     delivery_by_beat = {}
     for direction in scene["directions"]:
         anchor = direction["anchor"]
         if direction["kind"] in ("performance", "blocking") and anchor["edge"] == "start" and anchor["quote"] is None:
             delivery_by_beat.setdefault(anchor["beat_id"], []).append(direction["instruction"])
-    pacing = {}
     for previous, following in zip(scene["beats"], scene["beats"][1:]):
         beat_id = following["id"]
         delivery = " ".join([*following["delivery"], following["attribution_note"], *delivery_by_beat.get(beat_id, [])])
@@ -656,15 +991,41 @@ def inspect_radio_play_timing(book: Book, script: dict, plan: dict, *, include_d
     return {"recorded_dialogue": recorded, "actions": checks}
 
 
+def _speech_competition(speech: Path, effects: Path) -> list[dict]:
+    """Locate sustained masking risks in the combined effects bus before limiting."""
+    spans = []
+    with wave.open(str(speech)) as voice, wave.open(str(effects)) as bed:
+        stop = min(voice.getnframes(), bed.getnframes())
+        begin = None
+        for frame in range(0, stop, _ANALYSIS_FRAMES):
+            n = min(_ANALYSIS_FRAMES, stop - frame)
+            sound = _frame_power(array("h", bed.readframes(n)), n)
+            if sound < 10 ** (-45 / 10):
+                voice.setpos(frame + n)
+                masked = False
+            else:
+                spoken = _frame_power(array("h", voice.readframes(n)), n)
+                masked = spoken > 10 ** (-42 / 10) and sound >= spoken * 10 ** (-3 / 10)
+            if masked and begin is None:
+                begin = frame
+            if begin is not None and (not masked or frame + n == stop):
+                end = frame + n if masked else frame
+                if end - begin >= round(0.3 * _RATE):
+                    spans.append({"start_seconds": begin / _RATE, "end_seconds": end / _RATE})
+                begin = None
+    return spans
+
+
 def _mix_scene(book: Book, ffmpeg: str, scene: dict, prepared: dict, scratch: Path, output: Path,
                section_breaks: set[str]) -> dict:
     scratch.mkdir()
     dialogue, turns = _load_dialogue(book, ffmpeg, prepared["dialogue"], scratch)
     beats = {beat["id"]: beat["text"] for beat in scene["beats"]}
-    pauses, pacing = _dialogue_pauses(scene, beats, turns, section_breaks)
+    contacts = _contacts(scene, beats, turns)
+    pauses, pacing = _dialogue_pauses(scene, beats, turns, section_breaks, contacts)
     speech = scratch / "speech.wav"
     scene_length = _write_dialogue(dialogue, pauses, speech)
-    effect_tracks = _load_effects(book, ffmpeg, scene["sound_effects"], prepared, scratch, beats, turns, pacing)
+    effect_tracks = _load_effects(book, ffmpeg, scene["sound_effects"], prepared, scratch, beats, turns, pacing, contacts)
     lead_ins = _lead_ins(effect_tracks, speech, pauses, scene, beats, turns)
     pauses.update(lead_ins)
     holds, action_extensions = _action_holds(effect_tracks, pauses, scene, beats, turns)
@@ -673,34 +1034,82 @@ def _mix_scene(book: Book, ffmpeg: str, scene: dict, prepared: dict, scratch: Pa
         scene_length = _write_dialogue(dialogue, pauses, speech)
 
     paths, filters, effects = [], [], []
-    beds = _room_spans(effect_tracks, pauses, holds)
+    quiet = _quiet_spans(scene, beats, turns, pauses)
+    layers = [t.span(pauses, action_holds=holds) for t in effect_tracks if t.cue["kind"] == "ambience"]
+    beds, environments = {}, {}
+    for idx, track in enumerate(effect_tracks, 1):
+        if track.cue["kind"] == "ambience":
+            start, end = track.span(pauses, action_holds=holds)
+            path = scratch / f"bed-{idx}.wav"
+            report = _render_environment(track, start, end, speech, path, layers, quiet, beds)
+            environments[idx] = path, report
     for idx, track in enumerate(effect_tracks, 1):
         cue, source = track.cue, track.source
         extension = action_extensions.get(cue["id"], 0)
         start, end = track.span(pauses, extension, action_holds=holds)
+        if reaction := cue.get("reaction"):
+            # Follow the actual impact, including clipping at the scene boundary.
+            parent = next(e for e in effects if e["cue_id"] == reaction["after"])
+            start = round((parent["start_seconds"] + reaction["delay_seconds"]) * _RATE)
+            end = start + source.frames
         if end <= start:
             raise ValueError(f"effect {cue['id']} resolves to an empty playback span")
         details = {"cue_id": cue["id"], "kind": cue["kind"], "start_seconds": start / _RATE,
                    "end_seconds": end / _RATE, **track.levels}
-        if cue["kind"] != "ambience":
+        if cue["kind"] == "ambience":
+            bed, details["environment"] = environments[idx]
+            details["temporal"] = {"behavior": "environmental", "inferred": "behavior" not in cue,
+                                   "coverage": details["environment"]["coverage"],
+                                   "loop_cycles": details["environment"]["loop_cycles"],
+                                   "max_accent_cut_db": details["environment"]["max_accent_cut_db"]}
+            paths.extend(["-i", bed])
+            filters.append(f"[{idx}:a]adelay={start}S:all=1[fx{idx}]")
+        else:
             audibility = _effect_audibility(track, speech, start, end, beds)
             audibility.pop("lead_in_frames")
             audibility["lead_in_seconds"] = lead_ins.get(track.start, 0) / _RATE
             details["audibility"] = audibility
+            details["anchor"] = cue["start"]
+            if reaction:
+                details["reaction"] = reaction
+            details["anchor_speaker"] = next(b["speaker"] for b in scene["beats"] if b["id"] == cue["start"]["beat_id"])
+            anchor = _after_pauses(track.start, pauses) + track.start_delay + holds.get(track.start, 0)
+            relative = (start - anchor) / _RATE + details.get("sync_shift_seconds", 0)
+            if reaction:
+                # The parent's gap may now contain a hold. Measure from its
+                # original anchor, not from the delayed dialogue timeline.
+                relative = (parent["onset_relative_to_anchor_seconds"] - parent["audibility"]["onset_seconds"]
+                            + reaction["delay_seconds"])
+            details["onset_relative_to_anchor_seconds"] = round(relative + audibility["onset_seconds"], 3)
+            if "performance" in cue:
+                details["performance"] = cue["performance"]
+            if not reaction and start != anchor + round(_offset(cue) * _RATE):
+                audibility["issues"].append("offset clipped at scene start")
+                audibility["status"] = "review"
             details["applied_gain_db"] = round(details["applied_gain_db"] + audibility["gain_added_db"], 3)
-        if cue["kind"] == "action":
-            details["action_timing"] = _action_timing(track, pauses, holds, extension)
+            if cue["kind"] == "action":
+                details["action_timing"] = _action_timing(track, pauses, holds, extension)
+                details["temporal"] = audibility.pop("temporal")
+            paths.extend(["-i", source.path])
+            filters.append(_effect_filter(idx, source, cue, start, end, details["applied_gain_db"]))
         effects.append(details)
-        paths.extend(["-i", source.path])
-        filters.append(_effect_filter(idx, source, cue, start, end, details["applied_gain_db"]))
         scene_length = max(scene_length, end)
 
+    competition = []
     if paths:
-        tracks = "[0:a]" + "".join(f"[fx{idx}]" for idx in range(1, len(effects) + 1))
-        filters.append(f"{tracks}amix=inputs={len(effects) + 1}:normalize=0:dropout_transition=0,"
+        bus = scratch / "effects.wav"
+        tracks = "".join(f"[fx{idx}]" for idx in range(1, len(effects) + 1))
+        filters.append(f"{tracks}amix=inputs={len(effects)}:normalize=0:dropout_transition=0,"
+                       "asplit=2[bus][measure]")
+        filters.append("[0:a][bus]amix=inputs=2:normalize=0:dropout_transition=0,"
                        "alimiter=limit=0.95:level=0:latency=1[mix]")
         _run(ffmpeg, "-i", speech, *paths, "-filter_complex", ";".join(filters), "-map", "[mix]",
-             "-c:a", "pcm_s16le", output)
+             "-c:a", "pcm_s16le", output, "-map", "[measure]", "-c:a", "pcm_s16le", bus)
+        competition = _speech_competition(speech, bus)
+        for span in competition:
+            span["cue_ids"] = [item["cue_id"] for item in effects
+                               if item["start_seconds"] < span["end_seconds"]
+                               and item["end_seconds"] > span["start_seconds"]]
     else:
         speech.replace(output)
     with wave.open(str(output)) as mixed:
@@ -713,7 +1122,7 @@ def _mix_scene(book: Book, ffmpeg: str, scene: dict, prepared: dict, scratch: Pa
               **({"speech_pacing": reasons[frame]} if frame in reasons else {})}
              for frame, length in sorted(pauses.items())]
     return {"scene_id": scene["id"], "title": scene["title"], "effects": effects, "pauses": spans,
-            "duration_seconds": measured / _RATE}
+            "speech_competition": competition, "duration_seconds": measured / _RATE}
 
 
 def _render_opening(book: Book, ffmpeg: str, prepared: list[dict], scratch: Path) -> tuple[list[str], list[dict], float]:
@@ -735,7 +1144,7 @@ def _render_opening(book: Book, ffmpeg: str, prepared: list[dict], scratch: Path
     return tracks, entries, start
 
 
-def mix_radio_play(book: Book, chapter_id: str) -> dict:
+def mix_radio_play(book: Book, chapter_id: str, *, preview: bool = False) -> dict:
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise ValueError("ffmpeg is required to mix a radio play")
@@ -758,7 +1167,8 @@ def mix_radio_play(book: Book, chapter_id: str) -> dict:
         saved_opening = [{"kind": item["kind"], "text": item["text"]} for item in prepared["opening"]]
         if opening != saved_opening:
             raise ValueError("the title or chapter opening changed; prepare the chapter audio again")
-        output = confined_path(book.work_dir, f"radio_play/audio/mixes/{chapter_id}.mp3")
+        directory = "previews" if preview else "mixes"
+        output = confined_path(book.work_dir, f"radio_play/audio/{directory}/{chapter_id}.mp3")
         timeline_path = output.with_suffix(".json")
         output.parent.mkdir(parents=True, exist_ok=True)
         scenes = []
@@ -795,7 +1205,8 @@ def mix_radio_play(book: Book, chapter_id: str) -> dict:
                     or radio_play_opening(book, chapter_id) != opening):
                 raise ValueError("script, opening or clip manifest changed during mixing")
             timeline = {"version": _VERSION, "book_id": book.book_id, "chapter_id": chapter_id,
-                        "script_sha256": prepared["script_sha256"], "opening": announcements, "scenes": scenes,
+                        "script_sha256": prepared["script_sha256"], "manifest_sha256": sha256_file(manifest_path),
+                        "opening": announcements, "scenes": scenes,
                         "duration_seconds": start, "audio_sha256": sha256_file(staged)}
             staged.replace(output)
             atomic_json(timeline_path, timeline)

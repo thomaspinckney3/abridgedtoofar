@@ -15,11 +15,12 @@ from .artifacts import Book
 from .assemble import _segment_heading
 from .audio_timing import decode_audio_response, validate_alignment
 from .audiobook import ElevenLabsClient, _narration_plan, _spoken_numbered_heading, narration_opening
-from .dramatize import load_current_script
+from .dramatize import load_current_script, sound_prompt
 from .production_state import _atomic_bytes, atomic_json, book_lock, confined_path, digest, sha256_file
 
 MODEL = "eleven_v4"
 SFX_MODEL = "eleven_text_to_sound_v3"
+SFX_TEXT_LIMIT = 450
 OUTPUT_FORMAT = "mp3_44100_128"
 MAX_CHARS = 2000
 MAX_VOICES = 10
@@ -147,6 +148,42 @@ def _split_scene(scene: dict, cast: dict, max_chars: int):
     yield _request(_DIALOGUE, {"model_id": MODEL, "inputs": inputs}), turns
 
 
+def _fit_description(text: str, limit: int) -> str:
+    """Keep the source at the front and take direction at the end."""
+    if len(text) <= limit:
+        return text
+    tail = min(120, limit // 3)
+    head = text[:limit - tail - 3].rsplit(" ", 1)[0]
+    return head + " … " + text[-tail:].split(" ", 1)[-1]
+
+
+def _recording_prompt(cue: dict) -> str:
+    """Fit the SFX endpoint's limit without changing accepted request keys."""
+    full = sound_prompt(cue)
+    if len(full) <= SFX_TEXT_LIMIT:
+        return full
+    # Drop repetitive boilerplate before trimming the acoustic description.
+    context = ""
+    if env := cue.get("environment"):
+        context = f" Seamless loop. {_fit_description(env['place'], 45)}. {_fit_description(env['perspective'], 75)}."
+    elif event := cue.get("performance"):
+        context = (f" {_fit_description(event['emotion'], 30)}, {event['force']} force. "
+                   f"{_fit_description(event['gesture'], 85)}")
+    if cue.get("behavior"):
+        context += f" {cue['behavior'].capitalize()}."
+    return _fit_description(cue["prompt"], SFX_TEXT_LIMIT - len(context)) + context
+
+
+def _effect_item(cue: dict) -> dict:
+    if "recording_sha256" in cue:
+        request = {"url": "local:foley", "body": {"sha256": cue["recording_sha256"]}, "params": {}}
+    else:
+        body = {key: cue[key] for key in ("duration_seconds", "loop", "prompt_influence")}
+        body.update(model_id=SFX_MODEL, text=_recording_prompt(cue))
+        request = _request(_SFX, body)
+    return {"cue_id": cue["id"], "request": request}
+
+
 def _plan(artifact: dict, voices: dict, aliases: dict, max_chars: int, *, opening: list[dict]) -> dict:
     chapter_id, script = artifact["chapter_id"], artifact["script"]
     used = {beat["speaker"] for scene in script["scenes"] for beat in scene["beats"]}
@@ -167,11 +204,12 @@ def _plan(artifact: dict, voices: dict, aliases: dict, max_chars: int, *, openin
     scenes = []
     for scene in script["scenes"]:
         dialogue = [{"request": request, "turns": turns} for request, turns in _split_scene(scene, cast, max_chars)]
-        effects = []
-        for cue in scene["sound_effects"]:
-            body = {key: cue[key] for key in ("duration_seconds", "loop", "prompt_influence")}
-            body.update(model_id=SFX_MODEL, text=cue["prompt"])
-            effects.append({"cue_id": cue["id"], "request": _request(_SFX, body)})
+        retakes = {beat["id"]: beat["dialogue_take"] for beat in scene["beats"] if "dialogue_take" in beat}
+        for clip in dialogue:
+            take = max(retakes.get(turn["beat_id"], 0) for turn in clip["turns"])
+            if take:
+                clip["dialogue_take"] = take
+        effects = [_effect_item(cue) for cue in scene["sound_effects"]]
         scenes.append({"id": scene["id"], "title": scene["title"], "dialogue": dialogue, "effects": effects})
     return {"version": MANIFEST_VERSION, "book_id": artifact["book_id"], "chapter_id": chapter_id,
             "script_sha256": digest(artifact), "cast": cast, "opening": introductions, "scenes": scenes}
@@ -251,6 +289,21 @@ def _prepare_clips(book: Book, items: Iterable[dict], client: ElevenLabsClient |
             counts["uncast"] += 1
             continue
         key = digest(request)
+        if item.get("dialogue_take"):
+            key = digest({"request": request, "take": item["dialogue_take"]})
+        if request["url"] == "local:foley":
+            fingerprint = request["body"]["sha256"]
+            if not re.fullmatch("[0-9a-f]{64}", fingerprint):
+                raise ValueError("invalid local recording digest")
+            relative = f"{_ROOT}/foley/{fingerprint}.mp3"
+            source = confined_path(book.work_dir, relative)
+            if not source.is_file() or sha256_file(source) != fingerprint or not _is_mp3(source.read_bytes()):
+                raise ValueError(f"missing or changed local recording for {item['cue_id']}")
+            item.update(audio_path=relative, audio_sha256=fingerprint)
+            if key not in counted:
+                counts["reused"] += 1
+                counted.add(key)
+            continue
         relative_path = f"{_ROOT}/clips/{key}"
         info_path = confined_path(book.work_dir, f"{relative_path}.json")
         audio_path = confined_path(book.work_dir, f"{relative_path}.mp3")

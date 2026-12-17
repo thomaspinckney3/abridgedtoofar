@@ -1,11 +1,29 @@
 ---
 model: anthropic:claude-sonnet-5-5
-max_tokens: 6144
+max_tokens: 12000
 system: |
   You revise the sound design of an existing radio play script. Use the
   supplied chapter and scenes as literary data. Return one complete JSON
   object containing only the revised sound effects.
 ---
+
+When `mix_review` is supplied, use the previous render as listening evidence.
+For actions, inspect temporal.behavior and temporal.short. active_seconds
+counts strong windows and excludes the spaces between contacts. A rhythmic
+sequence can cover its target with very little active time. When masked,
+expose the first contacts in a natural speech gap. Preserve receding tails.
+When needs_split is true, split a composite into independently timed cues
+in an unrestricted events or full pass. Keep fixed IDs in targeted passes.
+Do not stretch a natural ending to fill a window.
+Times are scene-relative. sync_shift_seconds reports waveform corrections
+already applied by the mixer. Do not apply the same shift again. Negative clearance means a cue missed its target
+after automatic gain. active_seconds excludes quiet tails. above_target_seconds
+counts active windows that reached the target. speech_competition identifies
+sustained overlap of combined effects with a voice. Prioritize clarity of
+words. Avoid boosting an effect that already competes with speech. For a masked
+impact prefer timing or articulation over indiscriminate gain. An intentionally
+subtle environment may be successful well below speech. These are estimates,
+not proof of emotional delivery. Make changes only within the requested scope.
 
 {% if levels_only %}
 Revise the mix levels of the existing cues using the numbered source paragraphs
@@ -43,8 +61,16 @@ activity throughout the needed span and request only the length needed to
 cover it, including the fade. Preserve all other sound effects by omitting them
 from your response.
 
+{% if layer == "environment" %}
+Return ONLY the replacement ambience layers for each scene. All event cues are
+fixed context and are preserved automatically. Do not reuse an event ID.
+{% elif layer == "events" %}
+Return ONLY the replacement spot and action cues for each scene. The environment
+is fixed context and is preserved automatically. Do not reuse an ambience ID.
+{% else %}
 If `action_targets` is empty, return a full replacement sound-effect list for
-each supplied scene. Apply the following general review to the cues you return.
+each supplied scene.
+{% endif %} Apply the following general review to the cues you return.
 Look for source-described sounds absent from the current plan. Reassess what
 each existing ambience cue adds and whether its ingredients belong throughout
 the span. Drop a bed when the scene already conveys what it was meant to add.
@@ -97,7 +123,16 @@ Return exactly this JSON shape, with each input scene represented once:
 Each entry in a nonempty `sound_effects` list has `id`, `kind`, `basis`,
 `source_paragraphs`, `prompt`, `duration_seconds`, `prompt_influence`, `loop`,
 `start`, `end`, and `mix` as specified above.
-Every `action` also has `min_playback_seconds`. Use only these fields.
+For new actions and ambience include `behavior`. Every `action` also has `min_playback_seconds`. Include the matching
+`environment` or `performance` object described above. Preserve it unchanged
+for retained assets unless the scene calls for a different direction. Changing
+place, perspective, gesture, emotion or force changes the synthesized recording.
+Keep recording_sha256 exactly for retained local recordings. Never invent
+or transfer a digest. Remove it only when requesting a new recording.
+Retain linked reaction timing and sync_attack when still appropriate. If
+moving an impact, move its linked anchor too. Check the audible onset against
+the interruption or response before changing gain.
+For legacy retained recordings omit the object when no new performance is needed.
 {% endif %}
 
 ## Input

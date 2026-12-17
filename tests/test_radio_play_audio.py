@@ -239,3 +239,24 @@ def test_book_credit_uses_the_first_retained_chapter_or_section(chapter, kind):
         {"kind": "chapter", "text": f"{kind.title()} 3."},
     ]
     assert opening(book, "004") == [{"kind": "chapter", "text": f"{kind.title()} 4."}]
+
+
+def test_recording_prompt_preserves_short_requests_and_bounds_long_direction():
+    cue = effect(prompt="x" * 450)
+    assert radio_play_audio._recording_prompt(cue) == cue["prompt"]
+    cue.update(prompt="Leather heels " + "on wood " * 70 + "stop abruptly.",
+               behavior="rhythmic",
+               performance={"emotion": "fear", "force": "gentle", "gesture": "Descending stairs."})
+    text = radio_play_audio._effect_item(cue)["request"]["body"]["text"]
+    assert len(text) <= 450
+    assert text.startswith("Leather heels") and "stop abruptly." in text
+    assert "fear" in text and "Descending stairs." in text and "Rhythmic" in text
+    assert dramatize.sound_prompt(cue) != text
+
+
+def test_long_ambience_keeps_place_and_perspective():
+    cue = effect(prompt="Distant street " * 55, kind="ambience", behavior="environmental",
+                 environment={"place": "Railway station", "perspective": "Beyond glass"})
+    text = radio_play_audio._recording_prompt(cue)
+    assert len(text) <= 450
+    assert "Railway station" in text and "Beyond glass" in text and "Seamless loop" in text

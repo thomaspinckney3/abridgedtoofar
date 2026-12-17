@@ -969,6 +969,38 @@ forage dramatize-sound <book> <chapter> --workspace <workspace> --batch
 forage dramatize-sound <book> <chapter> --workspace <workspace> --batch --execute
 ```
 
+Use `--layer environment` for place-setting ambience or `--layer events` for
+spots and sustained actions. Either pass receives the full scene and preserves
+the other layer, speech, cast and directions. The default `--layer all` designs
+both together. Run level-only and targeted revisions separately.
+
+A new looping bed can describe a location and listening position. For example,
+one layer of a tea shop could use this field alongside the normal cue fields.
+
+```json
+"environment": {"place":"London tea shop","perspective":"distant traffic through closed glass","duck_db":5,"establish_seconds":1.2}
+```
+
+Overlapping layers share one establishing pause at a whole beat start (0–4 s).
+Their gains share headroom. Each bed eases down during speech by up to
+`duck_db` (0–18 dB, default 4 for older recordings) and returns gradually in
+gaps. Use overlapping fades for a change of perspective. A pause direction
+with `"silence": true` fades the beds to silence for that pause. Individual
+events can still ring out. Leave events clear of the pause for complete silence.
+
+Spots and actions can carry an emotional performance. For example, a telephone
+receiver could have this direction.
+
+```json
+"performance": {"role":"punctuation","emotion":"anger","force":"violent","gesture":"Sharp Bakelite impact followed by a short cradle rattle.","offset_seconds":-0.12}
+```
+
+Roles are `incidental`, `dramatic`, `critical` and `punctuation`. Force is
+`gentle`, `ordinary`, `forceful` or `violent`. The start can anticipate or
+follow the anchor by up to two seconds. The end remains anchored. A change
+to emotion, force, gesture, place or perspective changes the synthesis request.
+Timing, role and level changes reuse the same recording.
+
 Use `--action-target <cue_id>=<seconds>` to revise a specific sustained effect
 to a minimum playback time. The flag is repeatable. The stage measures the
 proposed placement against recorded dialogue before saving it and preserves the
@@ -1025,11 +1057,140 @@ under `radio_play/audio/chapters/`. Identical requests reuse verified clips
 across chapters and script revisions. A change to an effect's gain, fade or
 placement preserves its source audio.
 
+#### Direct sustained action
+
+New action cues carry a `behavior` field. The recording prompt should describe
+the audible details implied by adjacent lines, including the surface, weight,
+pace, listening position and ending. Existing scripts infer behavior from the
+gesture and prompt during analysis without changing the original clip request.
+
+| Behavior | What the preview checks |
+| --- | --- |
+| `rhythmic` | Contact groups, median interval, masking and the longest sequence. Gaps up to 0.8 seconds can belong to a single sequence. |
+| `continuous` | Sustained activity with gaps up to 0.15 seconds. |
+| `progressive` | Quieter edges, changes in level across the movement and time for the ending. |
+| `composite` | Distinct clusters. Use a sound-design pass to split separate gestures across anchors. |
+| `environmental` | Texture coverage. Looping ambience also checks recurrence and bright transients. |
+
+Use `temporal` in the preview JSON to interpret these estimates. The playback
+window, active time and sequence length answer different questions. A duration
+review allows up to 5% timing variation, capped at 150 ms. Contact groups are
+an acoustic estimate. They cannot identify a specific action or prove that
+a vehicle stopped. Use `dramatize-sound --layer events --from-preview` for
+masked rhythms and composites. Listen before changing a deliberate quiet tail.
+
+#### Audition alternate performances
+
+After preparing audio and rendering a preview, run the take selector on
+that same chapter. The first command checks the current script, manifest
+and preview hashes and lists proposed work without calling ElevenLabs.
+
+```bash
+forage radio-play-takes <book> <chapter> --workspace <workspace>
+forage radio-play-takes <book> <chapter> --workspace <workspace> --execute
+```
+
+Execution charges for missing recordings. The first-pass count excludes
+conditional retries, directed pickups and dialogue. The selector renders
+alternatives in the scene, compares them with the original and retries weak
+actions. It tests quieter mixes for speech conflicts and crossfades long
+backgrounds from two recordings. It keeps hand-edited Foley. A masked
+critical interruption without a usable speech gap may trigger a new take
+of the affected dialogue clip, including nearby turns in that clip. Use
+`--no-dialogue` to keep all voice recordings fixed.
+
+The winning direction becomes a versioned script revision. The chapter
+manifest and preview are updated. Finished mixes are left in place.
+Reports in `radio_play/audio/takes/<chapter>/` include the alternatives,
+scores, selected indices, provider-reported credits and final speech
+checks. Cached clips incur no new charge. Repeating the default command on
+the same completed preview reuses the result.
+
+Measurements cannot verify that a sound is recognizable or conveys the
+right emotion. For a targeted pickup on a completed chapter, give a new
+performance direction and optionally pick it by ear. For example, for
+a cue with no speech conflict, take 0 keeps the current recording and
+take 1 selects the directed replacement.
+
+```bash
+forage radio-play-takes <book> <chapter> --workspace <workspace> --execute \
+  --redirect 'sfx_003=One short dry latch click, close and restrained.' --pick sfx_003=1
+```
+
+#### Optional procedural Foley pass
+
+Run this after making a current chapter preview and choosing any alternate
+takes. The first command lists eligible action cues, source sounds and the
+number of missing ElevenLabs recordings without spending credits.
+
+```bash
+forage radio-play-foley <book> <chapter> --workspace <workspace>
+forage radio-play-foley <book> <chapter> --workspace <workspace> --execute
+```
+
+Execution records missing gestures in the book's clip cache. The sequencer
+recognizes supported English descriptions of footsteps, candle snuffs,
+pencil strokes, parcels, banknotes and chairs. It varies contact timing,
+pitch, gain and distance over the measured playback window. For vehicles
+it auditions a retimed, distance-filtered version of the existing sound.
+Dialogue, ambience and previously assigned local recordings are preserved.
+
+The selector compares each performance with the original in the scene.
+Accepted recordings become local Foley in a versioned script revision.
+The command refreshes the preview and leaves finished mixes untouched.
+Inspect `radio_play/audio/sequences/<chapter>/` for the source clips,
+scheduled gestures, scores and selected indices (0 original, 1 sequenced).
+Listen before publishing. The duration check measures the strongest sequence
+and can miss quiet details, intentional pauses and implausible repetitions.
+
 ### 20. `radio-play-mix` — finished chapter audio
 
 ```bash
 forage radio-play-mix <book> <chapter> --workspace <workspace>
 ```
+
+For sharp spots, set `mix.sync_attack` to true to trim quiet pre-roll.
+The mixer checks 10 ms windows of recorded dialogue near the anchor for
+these contacts, punctuation and linked impacts. It can move an impact
+and its matching pause together into a nearby gap. At a cut-off line
+with a linked response it also looks for a delayed final syllable and
+can reserve up to two seconds of space for the response. A nonzero event
+offset keeps the editor’s placement. With no suitable gap the original
+timestamp stands. Check `sync_shift_seconds` and `sync_reason` in preview
+JSON and listen to the result. Energy alone cannot identify the speaker.
+For an immediate reaction, give a second spot the same start anchor and
+zero offset, then add `"reaction":{"after":"sfx_001","delay_seconds":0.12}`
+to that cue. The first spot must precede it in the scene. The mixer trims
+both starts and measures the delay from the scheduled impact. Check the
+preview against the spoken line before using a timing correction. Use
+`mix.offset_seconds` for legacy events without a performance offset.
+
+To keep hand-edited Foley, put an MP3 under
+`radio_play/audio/foley/<sha256>.mp3` in the book work directory and set
+the cue’s `recording_sha256` to its lowercase SHA-256 digest. Preparation
+checks the file and fails if it changed or disappeared. Remove the field
+to return to synthesized sound.
+
+To audition a local mix without replacing the finished MP3, add `--preview`.
+The following commands render to `radio_play/audio/previews/` and plan an
+environment revision using those measurements. Neither calls a paid provider.
+
+```bash
+forage radio-play-mix <book> <chapter> --workspace <workspace> --preview
+forage dramatize-sound <book> <chapter> --workspace <workspace> --layer environment --from-preview
+```
+
+Use `--layer events` for the other pass. Add `--execute` to request a model
+revision. Prepare the revised clips and render a new preview after changing
+the script. Feedback requires a matching script, prepared manifest and MP3.
+
+The JSON timeline reports activity and time above the role's audibility target
+in 50 ms windows. It estimates onset relative to the speech anchor and flags
+late or weak impacts for listening. Environmental checks cover repetition,
+audibility and levels under speech. The combined effects track is checked
+before limiting for stretches of at least 300 ms within 3 dB of speech or
+louder. These flags identify passages to audition. They cannot establish
+emotional fidelity or prove that a listener understood every word.
 
 With FFmpeg on `PATH`, this stage verifies the prepared clips against the
 selected script and opening, places the applicable announcements before the

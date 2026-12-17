@@ -48,6 +48,7 @@ STAGE_FILES = {
     ],
     "dramatize": [
         "forage/dramatize.py",
+        "forage/sound_behavior.py",
         "forage/production_state.py",
         "forage/json_parse.py",
         "forage/drafter.py",

@@ -765,6 +765,8 @@ def dramatize_sound(
     action_target: list[str] | None = typer.Option(
         None, "--action-target", help="Revise only this action to meet a minimum duration. Repeat CUE_ID=SECONDS.",
     ),
+    from_preview: bool = typer.Option(False, "--from-preview", help="Use verified measurements from radio-play-mix --preview."),
+    layer: str = typer.Option("all", "--layer", help="Revise all, environment (ambience) or events (spots/actions)."),
     levels_only: bool = typer.Option(False, "--levels-only", help="Revise only effect gain and foreground settings."),
 ) -> None:
     """Preview or regenerate the sound effects in one existing dramatic script."""
@@ -784,7 +786,7 @@ def dramatize_sound(
         with batch_mode(batch):
             result = refresh_sound_effects(book, chapter_id, execute=execute, model=model, max_tokens=max_tokens,
                                            casting=casting, max_chars=max_chars, force=force, action_targets=targets,
-                                           levels_only=levels_only)
+                                           levels_only=levels_only, layer=layer, from_preview=from_preview)
     except (ValueError, OSError, RuntimeError) as error:
         console.print(str(error), style="red", markup=False)
         raise typer.Exit(1)
@@ -841,10 +843,57 @@ def radio_play_audio(
         console.print("Preview only. Use --execute to prepare the clips.")
 
 
+@app.command("radio-play-takes")
+def radio_play_takes(
+    book_id: str,
+    chapter_id: str,
+    workspace: Path | None = typer.Option(None, help="Workspace containing books/ and work/."),
+    redirect: list[str] = typer.Option([], help="Request a different performance with CUE_ID=DESCRIPTION."),
+    pick: list[str] = typer.Option([], help="Choose CUE_ID=INDEX within this run. Zero keeps the original."),
+    dialogue: bool = typer.Option(True, "--dialogue/--no-dialogue", help="Retry masked critical interruptions."),
+    execute: bool = typer.Option(False, "--execute", help="Generate alternatives and save the selected preview."),
+) -> None:
+    """Audition multiple takes against a verified radio-play preview."""
+    from .radio_play_takes import audition_takes
+
+    try:
+        book = load_book(book_id, workspace=workspace, create=False)
+        directions = dict(entry.split("=", 1) for entry in redirect)
+        choices = dict(entry.split("=", 1) for entry in pick)
+        result = audition_takes(book, chapter_id, execute=execute, redirects=directions,
+                                picks={key: int(value) for key, value in choices.items()}, dialogue=dialogue)
+    except (ValueError, OSError, RuntimeError) as error:
+        console.print(str(error), style="red", markup=False)
+        raise typer.Exit(1)
+    console.print_json(data=result)
+    if result["status"] == "planned":
+        console.print("Preview only. Execution may request additional recordings after scoring the first pass.")
+
+
+@app.command("radio-play-foley")
+def radio_play_foley(
+    book_id: str,
+    chapter_id: str,
+    workspace: Path | None = typer.Option(None, help="Workspace containing books/ and work/."),
+    execute: bool = typer.Option(False, "--execute", help="Record missing sounds and audition sequenced actions."),
+) -> None:
+    """Sequence footsteps, object handling and vehicle movement against a verified preview."""
+    from .radio_play_foley import sequence_foley
+
+    try:
+        book = load_book(book_id, workspace=workspace, create=False)
+        result = sequence_foley(book, chapter_id, execute=execute)
+    except (ValueError, OSError, RuntimeError) as error:
+        console.print(str(error), style="red", markup=False)
+        raise typer.Exit(1)
+    console.print_json(data=result)
+
+
 @app.command("radio-play-mix")
 def radio_play_mix(
     book_id: str,
     chapter_id: str,
+    preview: bool = typer.Option(False, "--preview", help="Write to audio/previews and preserve the finished mix."),
     workspace: Path | None = typer.Option(None, help="Workspace containing books/ and work/."),
 ) -> None:
     """Mix a chapter's prepared clips into an MP3 with FFmpeg."""
@@ -852,24 +901,31 @@ def radio_play_mix(
 
     try:
         book = load_book(book_id, workspace=workspace, create=False)
-        result = mix_radio_play(book, chapter_id)
+        result = mix_radio_play(book, chapter_id, preview=preview)
     except (ValueError, OSError, RuntimeError) as error:
         console.print(str(error), style="red", markup=False)
         raise typer.Exit(1)
     console.print(f"Mixed chapter {chapter_id}, {result['duration_seconds']:.1f} seconds.")
     console.print(result["path"], markup=False)
-    review = sum(any(item.get(check, {}).get("status") == "review" for check in ("audibility", "action_timing"))
+    review = sum(any(item.get(check, {}).get("status") == "review" for check in ("audibility", "action_timing", "environment"))
                  for scene in result["scenes"] for item in scene["effects"])
     if review:
         console.print(f"{review} sound cues flagged for mix review. {result['timeline_path']}", markup=False)
     for scene in result["scenes"]:
+        for span in scene["speech_competition"]:
+            seconds = scene["start_seconds"] + span["start_seconds"]
+            console.print(f"Check speech at {seconds:.2f}s against " + ", ".join(span["cue_ids"]), markup=False)
         for cue in scene["effects"]:
             audibility = cue.get("audibility", {})
-            if audibility.get("status") == "review":
+            reasons = list(audibility.get("issues", [])) + cue.get("environment", {}).get("issues", [])
+            if audibility.get("clearance_db", 0) < 0:
+                reasons.append(f"{-audibility['clearance_db']:.2f} dB below the audibility target")
+            if cue.get("action_timing", {}).get("status") == "review":
+                reasons.append("short action playback or asset")
+            if reasons:
                 seconds = scene["start_seconds"] + cue["start_seconds"]
-                deficit = -audibility["clearance_db"]
-                console.print(f"{cue['cue_id']} in {scene['title']} at {seconds:.2f}s "
-                              f"is {deficit:.2f} dB below the audibility target.", markup=False)
+                console.print(f"{cue['cue_id']} in {scene['title']} at {seconds:.2f}s — "
+                              + ", ".join(reasons), markup=False)
 
 
 @app.command()

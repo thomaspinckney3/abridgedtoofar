@@ -56,6 +56,10 @@ output, not a revision of the reading edition and not a further abridgment.
   scene, and `basis` of `explicit` or `inferred`. Use the cue anchor structure
   defined below.
 
+A pause direction may add `"silence": true` to fade the environment away
+during a deliberate hush. Leave this out for natural pauses with room tone.
+Do not place events across an intended complete silence.
+
 {{ sound_cue_instructions }}
 
 ## Speaker identity and uncertainty
